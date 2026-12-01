@@ -172,7 +172,6 @@ export function AdminTableView({
 
           const baseLevelName =
             matchedLevel?.name ||
-            matchedLevel?.level_name ||
             s.level_name ||
             (matchedLevel?.level_number
               ? `المستوى ${matchedLevel.level_number}`
@@ -180,7 +179,7 @@ export function AdminTableView({
 
           const deptName =
             matchedLevel?.department?.name ||
-            matchedLevel?.department_name ||
+            s.department_name ||
             departments.find(
               (d: any) => d.department_id === matchedLevel?.department_id,
             )?.name ||
@@ -281,7 +280,10 @@ export function AdminTableView({
               : "");
 
           const deptName =
-            matchedDept?.name || matchedLevel?.department_name || "";
+            matchedDept?.name ||
+            matchedLevel?.department?.name ||
+            matchedSemester?.department_name ||
+            "";
 
           const levelAndDept =
             levelName && deptName

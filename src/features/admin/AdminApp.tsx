@@ -157,7 +157,6 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
     handleAddOffering,
     handleUpdateOffering, // 👈 استخرج دالة التعديل هنا
     handleDeleteOffering,
-    handleAssignDoctor,
   } = useCourseOfferings();
 
   // فتح نافذة الإضافة المخصصة لكل شاشة
@@ -612,22 +611,12 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
         onClose={() => setShowAddOfferingModal(false)}
         courses={courses}
         semesters={semesters}
-        doctors={doctorsList}
         isSubmitting={isOfferingSubmitting}
         onSubmit={async (payload) => {
           const newOfferingId = await handleAddOffering({
             course_id: payload.course_id,
             semester_id: payload.semester_id,
           });
-
-          if (newOfferingId && payload.doctor_ids.length > 0) {
-            for (const doctorId of payload.doctor_ids) {
-              await handleAssignDoctor({
-                offering_id: newOfferingId,
-                doctor_id: doctorId,
-              });
-            }
-          }
           return Boolean(newOfferingId);
         }}
       />
@@ -650,7 +639,6 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
               {
                 course_id: payload.course_id,
                 semester_id: payload.semester_id,
-                doctor_ids: payload.doctor_ids,
               },
             );
 

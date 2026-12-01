@@ -88,9 +88,9 @@ export interface CourseInfo {
 }
 
 export interface AddCourse {
-  course_code: number;
-  name_ar: string;
-  name_en: string;
+  course_code: string;
+  course_name_ar: string;
+  course_name_en: string;
   desc?: string;
   credit_hours: number;
 }

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { apiClient } from "../services/api"; // تأكد من صحة مسار ملف axios apiClient لديك
+import { setAuthData } from "../services/authStorage";
 import type { AuthenticatedUser, ApiErrorResponse } from "../types/api";
 
 export interface AdminLoginProps {
@@ -39,10 +40,8 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
       });
 
       if (res.data.status && res.data.access_token) {
-        // 2. تخزين التوكن وبيانات المستخدم في الـ localStorage
-        localStorage.setItem("access_token", res.data.access_token);
-        localStorage.setItem("token", res.data.access_token); // للحفاظ على التوافق إذا كان أي ملف يعتمد اسم token
-        localStorage.setItem("auth_user", JSON.stringify(res.data.user));
+        // 2. تخزين التوكن وبيانات المستخدم عبر طبقة التخزين الموحّدة
+        setAuthData(res.data.access_token, res.data.user);
 
         if (onLoginSuccess) {
           onLoginSuccess(res.data.user);

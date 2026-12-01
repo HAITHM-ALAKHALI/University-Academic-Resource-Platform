@@ -14,7 +14,10 @@ import { useDepartments } from "../../../hooks/useDepartments";
 import { useLevels } from "../../../hooks/useLevels";
 import { useSemesters } from "../../../hooks/useSemesters";
 import { useDoctors } from "../../../hooks/useDoctors";
-import type { CourseOfferingEntity } from "../../../types/api";
+import type {
+  CourseOfferingEntity,
+  AddCourseOfferingPayload,
+} from "../../../types/api";
 
 export function CourseOfferingsView() {
   const [selectedSemesterFilter] = useState<number | undefined>(undefined);
@@ -178,7 +181,7 @@ function AddOfferingModal({
   onAssignDoctor,
 }: {
   onClose: () => void;
-  onAdd: (payload: any) => Promise<boolean>;
+  onAdd: (payload: AddCourseOfferingPayload) => Promise<number | null>;
   onAssignDoctor: (payload: any) => Promise<boolean>;
 }) {
   // استخدام الهوكات المعرفة مسبقاً

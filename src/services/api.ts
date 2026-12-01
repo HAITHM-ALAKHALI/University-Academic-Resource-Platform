@@ -1,4 +1,5 @@
 import axios from "axios";
+import { clearAuthData, getAccessToken } from "./authStorage";
 
 // 1. إنشاء نسخة مخصصة من Axios
 export const apiClient = axios.create({
@@ -12,7 +13,7 @@ export const apiClient = axios.create({
 // 2. Request Interceptor: إرفاق التوكن تلقائياً مع كل طلب يخرج من الفرونت
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("access_token");
+    const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -31,10 +32,7 @@ apiClient.interceptors.response.use(
     const isLoginRequest = requestUrl.includes("/login");
 
     if (status === 401 && !isLoginRequest) {
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("token");
-      localStorage.removeItem("auth_user");
-      localStorage.removeItem("user");
+      clearAuthData();
 
       window.location.href = "/login";
     }
