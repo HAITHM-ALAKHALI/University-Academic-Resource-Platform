@@ -41,7 +41,9 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
 
       if (res.data.status && res.data.access_token) {
         // 2. تخزين التوكن وبيانات المستخدم عبر طبقة التخزين الموحّدة
-        setAuthData(res.data.access_token, res.data.user);
+        //    expires_in يُخزَّن لأن الـ Backend يرفض تجديد التوكن المنتهي،
+        //    فيجب التجديد قبل انتهاء الصلاحية.
+        setAuthData(res.data.access_token, res.data.user, res.data.expires_in);
 
         if (onLoginSuccess) {
           onLoginSuccess(res.data.user);

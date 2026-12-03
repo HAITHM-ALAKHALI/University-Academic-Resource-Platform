@@ -65,8 +65,15 @@ export default function App() {
     setPage("landing");
   };
 
+  // الحماية: جلسة بنمط المشرف دون بيانات اعتماد صالحة تعرض شاشة الدخول عبر فرع
+  // الصفحات. نستنتج المسار الفعّال أثناء العرض بدلاً من تحديث الحالة أثناء
+  // الـ render، لأن ذلك يُحدّث AuthProvider أثناء عرض App (تحذير React).
+  const needsAdminLogin = mode === "admin" && !isAuthenticated;
+  const effectiveMode = needsAdminLogin ? "pages" : mode;
+  const effectivePage = needsAdminLogin ? "login" : page;
+
   // 1. عرض واجهة الطالب
-  if (mode === "student") {
+  if (effectiveMode === "student") {
     return (
       <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)]">
         <Suspense fallback={<LoadingFallback />}>
@@ -80,14 +87,8 @@ export default function App() {
   }
 
   // 2. عرض لوحة المشرف بعد تسجيل الدخول (حماية مشروطة بالـ Token)
-  if (mode === "admin") {
-    // إذا لم يكن مصادقاً عليه، يتم إرجاعه لشاشة الدخول تلقائياً
-    if (!isAuthenticated) {
-      setMode("pages");
-      setPage("login");
-      return null;
-    }
-
+  // الجلسات غير المصادقة تُعرض كشاشة دخول عبر فرع الصفحات أدناه (effectivePage).
+  if (effectiveMode === "admin") {
     return (
       <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)]">
         <Suspense fallback={<LoadingFallback />}>
@@ -110,7 +111,7 @@ export default function App() {
       }`}
     >
       <Suspense fallback={<LoadingFallback />}>
-        {page === "landing" && (
+        {effectivePage === "landing" && (
           <LandingPage
             dark={dark}
             lang={lang}
@@ -123,7 +124,7 @@ export default function App() {
           />
         )}
 
-        {page === "course" && (
+        {effectivePage === "course" && (
           <CourseDetailPage
             dark={dark}
             lang={lang}
@@ -136,7 +137,7 @@ export default function App() {
           />
         )}
 
-        {page === "login" && (
+        {effectivePage === "login" && (
           <AdminLogin
             onLoginSuccess={(user) => {
               handleLoginSuccess(user);
@@ -148,7 +149,7 @@ export default function App() {
           />
         )}
 
-        {page === "admin" &&
+        {effectivePage === "admin" &&
           (isAuthenticated ? (
             <AdminDashboard
               dark={dark}

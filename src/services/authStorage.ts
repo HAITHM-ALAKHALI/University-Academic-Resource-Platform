@@ -4,8 +4,9 @@ import type { AuthenticatedUser } from "../types/api";
  * Phase 5.1 — Centralized authentication persistence.
  *
  * Canonical keys
- *   - `access_token` → JWT access token (Bearer)
- *   - `auth_user`    → serialized `AuthenticatedUser` (the `/login` `user` object)
+ *   - `access_token`    → JWT access token (Bearer)
+ *   - `auth_user`       → serialized `AuthenticatedUser` (the `/login` `user` object)
+ *   - `auth_expires_at` → access-token expiry, epoch milliseconds
  *
  * Legacy keys (read-only, kept for migration compatibility)
  *   - `token` → duplicate of `access_token` written by older builds
@@ -19,6 +20,13 @@ import type { AuthenticatedUser } from "../types/api";
  *   - Legacy keys are never deleted by the read/migrate helpers. Only
  *     `clearAuthData()` removes them, which mirrors the pre-5.1 logout and
  *     401 cleanup behavior.
+ *
+ * Refresh constraint (Phase 5.3)
+ *   The backend mounts `POST /api/refresh` behind `auth:api`, so an expired
+ *   access token is rejected by middleware before the controller runs. The
+ *   frontend must therefore refresh *before* expiry; `auth_expires_at` exists
+ *   solely to make that proactive window observable. An unknown expiry means
+ *   "let the server decide" — it is never treated as expired.
  */
 
 /** Canonical token key. */
@@ -26,6 +34,9 @@ export const AUTH_TOKEN_STORAGE_KEY = "access_token";
 
 /** Canonical user key. */
 export const AUTH_USER_STORAGE_KEY = "auth_user";
+
+/** Canonical access-token expiry key (epoch milliseconds). */
+export const AUTH_EXPIRES_AT_STORAGE_KEY = "auth_expires_at";
 
 /** Legacy duplicate of the token key. */
 const LEGACY_TOKEN_STORAGE_KEY = "token";
@@ -134,6 +145,73 @@ export function hasStoredUserRecord(): boolean {
   );
 }
 
+/** Parses a stored epoch-millisecond value; `null` when absent or unusable. */
+function parseExpiryMs(raw: string | null): number | null {
+  if (raw === null) return null;
+
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return null;
+
+  return value;
+}
+
+/** Stored expiry only — never migrates or decodes. */
+export function getStoredExpiryMs(): number | null {
+  return parseExpiryMs(readItem(AUTH_EXPIRES_AT_STORAGE_KEY));
+}
+
+/**
+ * Reads the `exp` claim (seconds → ms) from a JWT payload without verifying
+ * the signature. Timing only: authorization remains the server's decision.
+ * Returns `null` for opaque, truncated, or malformed tokens.
+ */
+export function decodeJwtExpiryMs(token: string | null): number | null {
+  if (!token) return null;
+
+  const parts = token.split(".");
+  if (parts.length < 2 || !parts[1]) return null;
+
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
+
+    if (typeof payload !== "object" || payload === null) return null;
+
+    const exp = (payload as { exp?: unknown }).exp;
+    if (typeof exp !== "number" || !Number.isFinite(exp) || exp <= 0) return null;
+
+    return exp * 1000;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Stored expiry when present, otherwise the decoded token `exp`.
+ * (Legacy tokens have no stored expiry; the JWT claim is the fallback.)
+ */
+export function getAccessTokenExpiryMs(): number | null {
+  const stored = getStoredExpiryMs();
+  if (stored !== null) return stored;
+
+  return decodeJwtExpiryMs(getAccessToken());
+}
+
+/**
+ * True only when expiry is known and already past. Unknown expiry is reported
+ * as "not expired" so opaque/legacy tokens keep server-authoritative behavior.
+ * `clockSkewMs` tolerates a client clock that runs slightly fast.
+ */
+export function isAccessTokenExpired(clockSkewMs = 0): boolean {
+  const expiry = getAccessTokenExpiryMs();
+  if (expiry === null) return false;
+
+  return Date.now() >= expiry + clockSkewMs;
+}
+
 /** Persists only the authenticated user under the canonical key. */
 export function setUser(user: AuthenticatedUser): void {
   writeItem(AUTH_USER_STORAGE_KEY, JSON.stringify(user));
@@ -145,10 +223,33 @@ export function setUser(user: AuthenticatedUser): void {
  * Writes the canonical token/user pair and keeps the legacy `token` key in sync
  * so the pre-5.1 storage contract (and the inactive `ProtectedRoute`) keeps
  * working unchanged. The legacy `user` key is intentionally not written.
+ *
+ * `expiresInSeconds` is the backend's relative `expires_in`; it is preferred
+ * over the token's absolute `exp` claim so client clock skew cannot misdate the
+ * session. When neither source is usable the expiry key is removed rather than
+ * left holding a value from a previous session.
  */
-export function setAuthData(token: string, user: AuthenticatedUser): void {
+export function setAuthData(
+  token: string,
+  user: AuthenticatedUser,
+  expiresInSeconds?: number,
+): void {
   writeItem(AUTH_TOKEN_STORAGE_KEY, token);
   writeItem(LEGACY_TOKEN_STORAGE_KEY, token);
+
+  const expiryMs =
+    typeof expiresInSeconds === "number" &&
+    Number.isFinite(expiresInSeconds) &&
+    expiresInSeconds > 0
+      ? Date.now() + expiresInSeconds * 1000
+      : decodeJwtExpiryMs(token);
+
+  if (expiryMs !== null) {
+    writeItem(AUTH_EXPIRES_AT_STORAGE_KEY, String(expiryMs));
+  } else {
+    removeItem(AUTH_EXPIRES_AT_STORAGE_KEY);
+  }
+
   setUser(user);
 }
 
@@ -156,13 +257,15 @@ export function setAuthData(token: string, user: AuthenticatedUser): void {
  * Removes every authentication key (canonical and legacy).
  *
  * Matches the previous logout (3 keys) and 401 (4 keys) cleanup; the union is
- * used so no stale credential survives either path.
+ * used so no stale credential survives either path. `auth_expires_at` is
+ * included so an expired timestamp can never outlive its token.
  */
 export function clearAuthData(): void {
   removeItem(AUTH_TOKEN_STORAGE_KEY);
   removeItem(LEGACY_TOKEN_STORAGE_KEY);
   removeItem(AUTH_USER_STORAGE_KEY);
   removeItem(LEGACY_USER_STORAGE_KEY);
+  removeItem(AUTH_EXPIRES_AT_STORAGE_KEY);
 }
 
 /** True when both a token and a user object are stored. */
