@@ -1,15 +1,34 @@
 import { useState, useEffect } from "react";
 import { X, Loader2 } from "lucide-react";
-import type {
-  AddLevel,
-  LevelEntity,
-  DepartmentEntity,
-} from "../../../../types/api";
+import type { LevelEntity, DepartmentEntity } from "../../../../types/api";
+
+/**
+ * The create and update contracts differ:
+ * - `POST /api/levels` accepts `department_ids` (batch creation).
+ * - `PUT /api/levels/{id}` accepts a singular `department_id`.
+ *
+ * The modal emits a discriminated payload so the caller maps it explicitly
+ * instead of relying on a shared, ambiguous shape.
+ */
+export type LevelSubmitPayload =
+  | {
+      mode: "create";
+      name: string;
+      levelNumber: number;
+      departmentIds: number[];
+    }
+  | {
+      mode: "edit";
+      name: string;
+      levelNumber: number;
+      /** `null` when the level has no recorded department; never fabricated. */
+      departmentId: number | null;
+    };
 
 interface AddLevelModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (payload: AddLevel) => Promise<boolean>;
+  onSubmit: (payload: LevelSubmitPayload) => Promise<boolean>;
   departments: DepartmentEntity[];
   isSubmitting?: boolean;
   initialData?: LevelEntity | null;
@@ -25,7 +44,7 @@ export function AddLevelModal({
 }: AddLevelModalProps) {
   const [name, setName] = useState("");
   const [selectedDeptIds, setSelectedDeptIds] = useState<number[]>([]);
-  const [levelNumber, setLevelNumber] = useState<number>(1);
+  const [levelNumber, setLevelNumber] = useState<number | "">(1);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const isEditMode = Boolean(initialData);
@@ -33,26 +52,21 @@ export function AddLevelModal({
   useEffect(() => {
     if (initialData) {
       // قراءة الاسم مع التعامل مع الاختلافات المحتملة في التسمية
-      setName(initialData.name || (initialData as any).level_name || "");
+      setName(initialData.name);
 
       // استخراج department_id الخاص بالصف المحدد فقط
-      const deptId =
-        initialData.department_id ??
-        (initialData as any).department?.department_id;
-      setSelectedDeptIds(deptId ? [Number(deptId)] : []);
+      const deptId = initialData.department_id;
+      setSelectedDeptIds(deptId > 0 ? [deptId] : []);
 
       // قراءة رقم المستوى بأمان لمنع ظهور قيمة NaN
-      const rawNum =
-        initialData.level_number ??
-        (initialData as any).number ??
-        (initialData as any).level;
-      const parsedNum = Number(rawNum);
-      setLevelNumber(!isNaN(parsedNum) && parsedNum > 0 ? parsedNum : 1);
+      const parsedNum = Number(initialData.level_number);
+      setLevelNumber(
+        Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 1,
+      );
     } else {
       setName("");
-      setSelectedDeptIds(
-        departments.length > 0 ? [departments[0].department_id] : [],
-      );
+      // No implicit default: the user must choose the department explicitly.
+      setSelectedDeptIds([]);
       setLevelNumber(1);
     }
     setValidationError(null);
@@ -80,16 +94,34 @@ export function AddLevelModal({
     e.preventDefault();
     setValidationError(null);
 
-    if (!name.trim() || selectedDeptIds.length === 0) {
-      setValidationError("يرجى إدخال اسم المستوى واختيار قسم واحد على الأقل");
+    if (!name.trim()) {
+      setValidationError("يرجى إدخال اسم المستوى");
       return;
     }
 
-    const success = await onSubmit({
-      name: name.trim(),
-      department_ids: selectedDeptIds,
-      level_number: Number(levelNumber) || 1,
-    });
+    if (!isEditMode && selectedDeptIds.length === 0) {
+      setValidationError("يرجى اختيار قسم واحد على الأقل");
+      return;
+    }
+
+    const resolvedLevelNumber = Number(levelNumber) || 1;
+
+    const payload: LevelSubmitPayload = initialData
+      ? {
+          mode: "edit",
+          name: name.trim(),
+          levelNumber: resolvedLevelNumber,
+          departmentId:
+            initialData.department_id > 0 ? initialData.department_id : null,
+        }
+      : {
+          mode: "create",
+          name: name.trim(),
+          levelNumber: resolvedLevelNumber,
+          departmentIds: selectedDeptIds,
+        };
+
+    const success = await onSubmit(payload);
 
     if (success) {
       onClose();
@@ -98,8 +130,9 @@ export function AddLevelModal({
 
   // العثور على اسم القسم التابع لهذا الصف في وضع التعديل
   const currentDepartmentName =
+    initialData?.department_name ||
+    initialData?.department?.name ||
     departments.find((d) => d.department_id === selectedDeptIds[0])?.name ||
-    (initialData as any)?.department?.name ||
     "القسم المحدد";
 
   return (
@@ -210,10 +243,10 @@ export function AddLevelModal({
               min={1}
               max={6}
               required
-              value={isNaN(levelNumber) ? "" : levelNumber}
+              value={levelNumber}
               onChange={(e) => {
                 const val = e.target.value;
-                setLevelNumber(val === "" ? ("" as any) : Number(val));
+                setLevelNumber(val === "" ? "" : Number(val));
               }}
               className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
             />

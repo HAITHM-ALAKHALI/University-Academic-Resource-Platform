@@ -113,9 +113,7 @@ export function useContentHierarchy(): UseContentHierarchyReturn {
       const data = await courseOfferingsService.getOfferings(
         Number(selectedSemesterId),
       );
-      return Array.isArray(data)
-        ? (data as unknown as CourseOfferingEntity[])
-        : [];
+      return Array.isArray(data) ? data : [];
     },
     enabled: Boolean(selectedSemesterId),
   });

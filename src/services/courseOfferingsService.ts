@@ -1,5 +1,7 @@
 import { apiClient } from "./api";
 import { courseDoctorsService } from "./courseDoctorsService";
+import { normalizeOfferings, type CourseOfferingWire } from "./normalize/offerings";
+import type { ApiResponse } from "../types/api";
 import type {
   CourseOfferingEntity,
   CourseDoctorEntity,
@@ -16,8 +18,8 @@ export const courseOfferingsService = {
     const url = semesterId
       ? `/course-offerings?semester_id=${semesterId}`
       : "/course-offerings";
-    const res = await apiClient.get(url);
-    return res.data.data;
+    const res = await apiClient.get<ApiResponse<CourseOfferingWire[]>>(url);
+    return normalizeOfferings(res.data?.data ?? []);
   },
 
   // طرح مادة جديدة في فصل دراسي

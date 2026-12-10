@@ -1,4 +1,11 @@
 import { apiClient } from "./api";
+import { API_ORIGIN } from "./config";
+import {
+  normalizeContent,
+  normalizeContents,
+  type ContentWire,
+} from "./normalize/content";
+import type { ApiResponse } from "../types/api";
 import type {
   ContentEntity,
   ContentTypeEntity,
@@ -66,8 +73,14 @@ export const courseContentsService = {
       params = { ...paramsOrDoctorId };
     }
 
-    const res = await apiClient.get("/contents", { params });
-    return res.data?.data ?? res.data ?? [];
+    const res = await apiClient.get<ApiResponse<ContentWire[]> | ContentWire[]>(
+      "/contents",
+      { params },
+    );
+    const body = res.data;
+    const rows = Array.isArray(body) ? body : (body?.data ?? []);
+
+    return normalizeContents(rows, API_ORIGIN);
   },
 
   /**
@@ -75,10 +88,20 @@ export const courseContentsService = {
    * Backend endpoint: POST /api/contents
    */
   createContent: async (formData: FormData): Promise<ContentEntity> => {
-    const res = await apiClient.post("/contents", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    return res.data?.data ?? res.data;
+    const res = await apiClient.post<ApiResponse<ContentWire>>(
+      "/contents",
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+      },
+    );
+    const row = res.data?.data;
+
+    if (!row) {
+      throw new Error(res.data?.message || "تعذر رفع المحتوى");
+    }
+
+    return normalizeContent(row, API_ORIGIN);
   },
 
   /**
@@ -91,22 +114,27 @@ export const courseContentsService = {
   /**
    * Update content metadata (title, description, content_type_id)
    * Backend endpoint: PUT /api/contents/{id}
-   * NOTE: The backend currently lacks an update method and returns HTTP 500.
-   * Method signature is preserved for architectural completeness.
    */
   updateContent: async (
     id: number,
     data: Partial<ContentEntity>,
   ): Promise<ContentEntity> => {
-    const res = await apiClient.put(`/contents/${id}`, data);
-    return res.data?.data ?? res.data;
+    const res = await apiClient.put<ApiResponse<ContentWire>>(
+      `/contents/${id}`,
+      data,
+    );
+    const row = res.data?.data;
+
+    if (!row) {
+      throw new Error(res.data?.message || "تعذر تحديث المحتوى");
+    }
+
+    return normalizeContent(row, API_ORIGIN);
   },
 
   /**
    * Update content approval status
-   * Backend endpoint: PATCH /api/contents/{id}/status
-   * NOTE: The backend route is currently not implemented and returns HTTP 404.
-   * Method signature is preserved for architectural completeness.
+   * Backend endpoint: PATCH /api/contents/{id}/status (implemented server-side)
    */
   updateStatus: async (id: number, status: ContentStatus): Promise<void> => {
     await apiClient.patch(`/contents/${id}/status`, { status });

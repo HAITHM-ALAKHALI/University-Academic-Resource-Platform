@@ -9,13 +9,18 @@ export interface CheckUserCredentials {
   password: string;
 }
 
+/**
+ * Canonical authenticated user.
+ *
+ * Mirrors the `user` object returned by `POST /api/login`
+ * (`user_id`, `full_name`, `email`, `role_id`). Backend payloads are mapped to
+ * this shape by `normalizeAuthenticatedUser` at the service boundary.
+ */
 export interface AuthenticatedUser {
-  id: number;
+  user_id: number;
   full_name: string;
   email: string;
   role_id: number;
-  status: string;
-  token?: string;
 }
 
 export interface ApiResponse<T = unknown> {
@@ -60,16 +65,10 @@ export interface DepartmentsInfo {
   data: DepartmentEntity[];
 }
 
-export interface LevelEntity {
-  level_id: number;
-  name: string;
-  level_number: number;
-}
-
 export interface LevelInfo {
   status: boolean;
   count: number;
-  data: DepartmentEntity[];
+  data: LevelEntity[];
 }
 
 export interface CourseEntity {
@@ -95,11 +94,19 @@ export interface AddCourse {
   credit_hours: number;
 }
 
+/**
+ * Canonical academic level.
+ *
+ * `name` is always populated by `normalizeLevel`, regardless of whether the
+ * API returned `name` (store/update) or `level_name` (index).
+ */
 export interface LevelEntity {
   level_id: number;
   department_id: number;
   name: string;
   level_number: number;
+  department_name?: string;
+  department_code?: string | null;
   created_at?: string;
   department?: DepartmentEntity; // في حال تضمين علاقة القسم عبر eager loading
 }
@@ -109,6 +116,19 @@ export interface AddLevel {
   department_ids: number[]; // مصفوفة معرفات
   name: string;
   level_number: number;
+}
+
+/**
+ * Payload accepted by `PUT /api/levels/{id}`.
+ *
+ * The update endpoint validates a singular `department_id` and silently
+ * ignores `department_ids`, so the create and update payloads must stay
+ * separate.
+ */
+export interface UpdateLevel {
+  name?: string;
+  level_number?: number;
+  department_id?: number;
 }
 
 // بنية الاستجابة عند جلب قائمة المستويات
@@ -121,8 +141,8 @@ export interface LevelsInfo {
 export interface SemesterEntity {
   semester_id: number;
   level_id: number;
-  name?: string;
-  semester_name?: string; // المفتاح القادم من دالة index في الباك إند
+  /** Always populated by `normalizeSemester` (backend `name` or `semester_name`). */
+  name: string;
   semester_number: number;
   academic_year: string;
   level_name?: string;
@@ -162,9 +182,22 @@ export interface DoctorEntity {
   user: DoctorUser;
 }
 
-export interface AddDoctor {
+export interface CreateDoctor {
   name_ar: string;
   name_en: string;
+}
+
+/**
+ * Payload accepted by `PUT /api/doctors/{id}`.
+ *
+ * `full_name` is the canonical display name. `name_en` is deliberately omitted:
+ * the backend regenerates the doctor's email whenever `name_en` is present.
+ */
+export interface UpdateDoctor {
+  full_name?: string;
+  name_ar?: string;
+  department_id?: number;
+  password?: string;
 }
 
 export interface DoctorsInfo {
@@ -181,15 +214,27 @@ export interface ContentTypeEntity {
 }
 
 // طرح المواد في الأترام
+export interface CourseOfferingDoctorRef {
+  course_doctor_id: number;
+  doctor_name: string;
+}
+
+/**
+ * Canonical course offering.
+ *
+ * `GET /api/course-offerings` returns a flattened payload that does **not**
+ * include `course_id` or `semester_id`. Those identifiers stay optional and are
+ * only populated when the API actually provides them; they are never derived
+ * from `course_code` / `semester_name`.
+ */
 export interface CourseOfferingEntity {
   offering_id: number;
   course_code: string | null;
   course_name: string;
   semester_name: string;
-  doctors: {
-    course_doctor_id: number;
-    doctor_name: string;
-  }[];
+  doctors: CourseOfferingDoctorRef[];
+  course_id?: number;
+  semester_id?: number;
 }
 
 // إسناد الدكاترة للمواد المطروحة

@@ -1,11 +1,22 @@
 import { useState, useEffect } from "react";
 import { X, Loader2 } from "lucide-react";
-import type { AddDoctor, DoctorEntity } from "../../../../types/api";
+import type { DoctorEntity } from "../../../../types/api";
+
+/**
+ * Create and update contracts differ:
+ * - `POST /api/doctors` requires both `name_ar` and `name_en`.
+ * - `PUT /api/doctors/{id}` uses `full_name` as the canonical display name and
+ *   regenerates the doctor's email whenever `name_en` is present, so `name_en`
+ *   must never be sent on update.
+ */
+export type DoctorSubmitPayload =
+  | { mode: "create"; nameAr: string; nameEn: string }
+  | { mode: "edit"; fullName: string };
 
 interface AddDoctorModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (payload: AddDoctor) => Promise<boolean>;
+  onSubmit: (payload: DoctorSubmitPayload) => Promise<boolean>;
   isSubmitting?: boolean;
   initialData?: DoctorEntity | null;
 }
@@ -19,17 +30,18 @@ export function AddDoctorModal({
 }: AddDoctorModalProps) {
   const [nameAr, setNameAr] = useState("");
   const [nameEn, setNameEn] = useState("");
+  const [fullName, setFullName] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const isEditMode = Boolean(initialData);
 
   useEffect(() => {
     if (initialData) {
-      setNameAr(initialData.user?.name_ar || initialData.user?.full_name || "");
-      setNameEn(initialData.user?.name_en || "");
+      setFullName(initialData.user?.full_name ?? "");
     } else {
       setNameAr("");
       setNameEn("");
+      setFullName("");
     }
     setValidationError(null);
   }, [initialData, isOpen]);
@@ -40,6 +52,21 @@ export function AddDoctorModal({
     e.preventDefault();
     setValidationError(null);
 
+    if (isEditMode) {
+      if (!fullName.trim()) {
+        setValidationError("يرجى إدخال اسم الدكتور.");
+        return;
+      }
+
+      const success = await onSubmit({
+        mode: "edit",
+        fullName: fullName.trim(),
+      });
+
+      if (success) onClose();
+      return;
+    }
+
     if (!nameAr.trim() || !nameEn.trim()) {
       setValidationError(
         "يرجى إدخال اسم الدكتور باللغتين العربية والإنجليزية.",
@@ -48,8 +75,9 @@ export function AddDoctorModal({
     }
 
     const success = await onSubmit({
-      name_ar: nameAr.trim(),
-      name_en: nameEn.trim(),
+      mode: "create",
+      nameAr: nameAr.trim(),
+      nameEn: nameEn.trim(),
     });
 
     if (success) {
@@ -82,33 +110,51 @@ export function AddDoctorModal({
             </div>
           )}
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-              الاسم بالعربية <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={nameAr}
-              onChange={(e) => setNameAr(e.target.value)}
-              placeholder="مثال: د. محمد علي سالم"
-              className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
-            />
-          </div>
+          {isEditMode ? (
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
+                الاسم الكامل <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="مثال: د. محمد علي سالم"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
+              />
+            </div>
+          ) : (
+            <>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
+                  الاسم بالعربية <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={nameAr}
+                  onChange={(e) => setNameAr(e.target.value)}
+                  placeholder="مثال: د. محمد علي سالم"
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
+                />
+              </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-              الاسم بالإنجليزية <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={nameEn}
-              onChange={(e) => setNameEn(e.target.value)}
-              placeholder="مثال: Mohammed Ali Salem"
-              className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
-            />
-          </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
+                  الاسم بالإنجليزية <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={nameEn}
+                  onChange={(e) => setNameEn(e.target.value)}
+                  placeholder="مثال: Mohammed Ali Salem"
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
+                />
+              </div>
+            </>
+          )}
 
           {/* Modal Actions */}
           <div className="flex items-center justify-end gap-2.5 pt-2">
@@ -140,3 +186,5 @@ export function AddDoctorModal({
     </div>
   );
 }
+
+export default AddDoctorModal;

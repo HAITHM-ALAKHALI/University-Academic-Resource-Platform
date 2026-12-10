@@ -1,4 +1,8 @@
 import type { AuthenticatedUser } from "../types/api";
+import {
+  normalizeAuthenticatedUser,
+  type AuthenticatedUserWire,
+} from "./normalize/auth";
 
 /**
  * Phase 5.1 — Centralized authentication persistence.
@@ -86,7 +90,7 @@ function parseStoredUser(raw: string | null): AuthenticatedUser | null {
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
       return null;
     }
-    return parsed as AuthenticatedUser;
+    return normalizeAuthenticatedUser(parsed as AuthenticatedUserWire);
   } catch {
     return null;
   }

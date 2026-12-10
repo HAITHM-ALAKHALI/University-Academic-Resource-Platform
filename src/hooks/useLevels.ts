@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { levelService } from "../services/levelService";
 import { queryKeys } from "../constants/queryKeys";
-import type { LevelEntity, AddLevel } from "../types/api";
+import type { LevelEntity, AddLevel, UpdateLevel } from "../types/api";
 
 export interface UseLevelsOptions {
   departmentId?: number;
@@ -15,7 +15,7 @@ export interface UseLevelsReturn {
   isSubmitting: boolean;
   error: string | null;
   addLevel: (payload: AddLevel) => Promise<boolean>;
-  updateLevel: (id: number, payload: AddLevel) => Promise<boolean>;
+  updateLevel: (id: number, payload: UpdateLevel) => Promise<boolean>;
   deleteLevel: (id: number) => Promise<boolean>;
   refetch: () => Promise<void>;
   fetchLevels: () => Promise<void>;
@@ -89,7 +89,7 @@ export function useLevels({
       payload,
     }: {
       id: number;
-      payload: AddLevel;
+      payload: UpdateLevel;
     }) => {
       const res = await levelService.updateLevel(id, payload);
       if (res.status && res.data) {
@@ -152,7 +152,7 @@ export function useLevels({
   // Action: Update Level with boolean return contract
   const updateLevel = async (
     id: number,
-    payload: AddLevel,
+    payload: UpdateLevel,
   ): Promise<boolean> => {
     setMutationError(null);
     try {

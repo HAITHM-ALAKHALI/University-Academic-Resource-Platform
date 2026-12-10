@@ -3,7 +3,6 @@ import type {
   LevelEntity,
   SemesterEntity,
   CourseEntity,
-  CourseOfferingEntity,
   DoctorUserEntity,
   CourseDoctorEntity,
   ContentTypeEntity,
@@ -85,7 +84,17 @@ export const initialMasterCourses: CourseEntity[] = [
 ];
 
 // 5. Course Offerings (matching darasty_db_2 `course_offerings` table)
-export const initialCourseOfferings: CourseOfferingEntity[] = [
+//
+// Mock-only shape: the canonical `CourseOfferingEntity` is the flattened API
+// payload and has no nested `course` relation.
+interface MockCourseOffering {
+  offering_id: number;
+  course_id: number;
+  semester_id: number;
+  course?: CourseEntity;
+}
+
+export const initialCourseOfferings: MockCourseOffering[] = [
   {
     offering_id: 1,
     course_id: 1,

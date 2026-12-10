@@ -11,13 +11,9 @@ export interface DepartmentEntity {
   updated_at?: string;
 }
 
-export interface LevelEntity {
-  level_id: number;
-  department_id: number;
-  name: string;
-  level_number: number;
-  created_at?: string;
-}
+// `LevelEntity` is consolidated in `types/api.ts`; re-exported here so the
+// content-layer import sites keep working unchanged.
+export type { LevelEntity } from "./api";
 
 export interface SemesterEntity {
   semester_id: number;
@@ -40,14 +36,9 @@ export interface CourseEntity {
   updated_at?: string;
 }
 
-export interface CourseOfferingEntity {
-  offering_id: number;
-  course_id: number;
-  semester_id: number;
-  course?: CourseEntity;
-  created_at?: string;
-  updated_at?: string;
-}
+// `CourseOfferingEntity` is consolidated in `types/api.ts`; re-exported here so
+// the content-layer import sites keep working unchanged.
+export type { CourseOfferingEntity } from "./api";
 
 export interface DoctorUserEntity {
   doctor_id: number;
@@ -90,6 +81,8 @@ export interface ContentEntity {
   file_name?: string;
   file_size?: number;
   file_size_formatted?: string;
+  /** Absolute public URL built from the API origin; undefined when unknown. */
+  file_url?: string;
   file_extension?: string;
   video_url?: string;
   download_count: number;

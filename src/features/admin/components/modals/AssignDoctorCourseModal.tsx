@@ -36,17 +36,12 @@ export const AssignDoctorCourseModal: React.FC<
     if (initialData) {
       // مطابقة المقرر المطروح بالمعرف أو بالاسم
       const matchedOffering = offerings.find(
-        (o: any) =>
+        (o) =>
           o.offering_id === initialData.offering_id ||
-          (o.course?.course_name_ar || o.course_name) ===
-            initialData.course_name,
+          o.course_name === initialData.course_name,
       );
       if (matchedOffering) {
-        setSelectedOfferingId(
-          String(
-            (matchedOffering as any).offering_id || (matchedOffering as any).id,
-          ),
-        );
+        setSelectedOfferingId(String(matchedOffering.offering_id));
       }
 
       // مطابقة الدكتور بالمعرف أو بالاسم
@@ -125,13 +120,10 @@ export const AssignDoctorCourseModal: React.FC<
               className="w-full rounded-xl border border-white/[0.07] bg-[#242D42] px-3.5 py-2.5 text-xs text-[#F4F7F6] outline-none transition-all focus:border-[#899C9A]"
             >
               <option value="">-- اختر المقرر المطروح --</option>
-              {offerings.map((o: any) => (
-                <option
-                  key={o.offering_id || o.id}
-                  value={o.offering_id || o.id}
-                >
-                  {o.course?.course_name_ar || o.course_name} - (ترم:{" "}
-                  {o.semester?.name || o.semester_name})
+              {offerings.map((o) => (
+                <option key={o.offering_id} value={o.offering_id}>
+                  {o.course_name} - (ترم:{" "}
+                  {o.semester_name})
                 </option>
               ))}
             </select>

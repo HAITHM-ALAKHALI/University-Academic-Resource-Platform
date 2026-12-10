@@ -34,7 +34,7 @@ export function AddSemesterModal({
   useEffect(() => {
     if (initialData) {
       // استخدام قيمة احتياطية لمنع تمرير undefined
-      setName(initialData.name || (initialData as any).semester_name || "");
+      setName(initialData.name);
       setLevelId(initialData.level_id ?? "");
       setSemesterNumber(initialData.semester_number ?? 1);
       setAcademicYear(initialData.academic_year || "2024/2025");
@@ -109,11 +109,10 @@ export function AddSemesterModal({
               <option value="" disabled className="bg-[#242D42] text-[#AABCAF]">
                 اختر المستوى الدراسي...
               </option>
-              {levels.map((lvl: any) => {
+              {levels.map((lvl) => {
                 // قراءة اسم المستوى بكل الاحتمالات الممكنة
                 const lvlName =
                   lvl.name ||
-                  lvl.level_name ||
                   (lvl.level_number
                     ? `المستوى ${lvl.level_number}`
                     : `مستوى #${lvl.level_id}`);

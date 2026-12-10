@@ -1,9 +1,10 @@
 import axios from "axios";
 import { clearAuthData, getAccessToken } from "./authStorage";
+import { API_BASE_URL } from "./config";
 
 // 1. إنشاء نسخة مخصصة من Axios
 export const apiClient = axios.create({
-  baseURL: "http://127.0.0.1:8000/api",
+  baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",

@@ -3,47 +3,61 @@ import type {
   LevelEntity,
   LevelsInfo,
   AddLevel,
+  UpdateLevel,
   ApiResponse,
 } from "../types/api";
+import {
+  toLevelResponse,
+  toLevelsInfo,
+  toLevelsResponse,
+  type LevelWire,
+  type LevelsInfoWire,
+} from "./normalize/levels";
 
 export const levelService = {
   /**
-   * جلب كافة المستويات الدراسية، مع إمكانية الفلترة بحسب القسم
+   * جلب المستويات الأكاديمية، مع إمكانية التصفية حسب القسم.
+   *
+   * The response is normalized at the service boundary so callers always
+   * receive `name` regardless of the backend's `level_name` flattening.
    */
   fetchLevels: async (departmentId?: number): Promise<LevelsInfo> => {
-    const response = await apiClient.get<LevelsInfo>("/levels", {
+    const response = await apiClient.get<LevelsInfoWire>("/levels", {
       params: departmentId ? { department_id: departmentId } : undefined,
     });
-    return response.data;
+    return toLevelsInfo(response.data);
   },
 
   /**
-   * إضافة مستوى جديد
+   * إنشاء مستوى (واحد أو أكثر حسب الأقسام المحددة).
    */
   addLevel: async (payload: AddLevel): Promise<ApiResponse<LevelEntity[]>> => {
-    const response = await apiClient.post<ApiResponse<LevelEntity[]>>(
+    const response = await apiClient.post<ApiResponse<LevelWire[]>>(
       "/levels",
       payload,
     );
-    return response.data;
+    return toLevelsResponse(response.data);
   },
 
   /**
-   * تحديث بيانات مستوى
+   * تعديل مستوى واحد.
+   *
+   * Uses `department_id` (singular), which is what `PUT /api/levels/{id}`
+   * actually validates.
    */
   updateLevel: async (
     id: number,
-    payload: AddLevel,
+    payload: UpdateLevel,
   ): Promise<ApiResponse<LevelEntity>> => {
-    const response = await apiClient.put<ApiResponse<LevelEntity>>(
+    const response = await apiClient.put<ApiResponse<LevelWire>>(
       `/levels/${id}`,
       payload,
     );
-    return response.data;
+    return toLevelResponse(response.data);
   },
 
   /**
-   * حذف مستوى دراسي
+   * حذف مستوى.
    */
   deleteLevel: async (id: number): Promise<ApiResponse<null>> => {
     const response = await apiClient.delete<ApiResponse<null>>(`/levels/${id}`);

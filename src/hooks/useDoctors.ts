@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { doctorService } from "../services/doctorService";
 import { queryKeys } from "../constants/queryKeys";
-import type { DoctorEntity, AddDoctor } from "../types/api";
+import type { DoctorEntity, CreateDoctor, UpdateDoctor } from "../types/api";
 
 export interface UseDoctorsOptions {
   enabled?: boolean;
@@ -14,11 +14,11 @@ export interface UseDoctorsReturn {
   loading: boolean;
   isSubmitting: boolean;
   error: string | null;
-  handleAddDoctor: (payload: AddDoctor) => Promise<boolean>;
-  handleEditDoctor: (id: number, payload: Partial<AddDoctor>) => Promise<boolean>;
+  handleAddDoctor: (payload: CreateDoctor) => Promise<boolean>;
+  handleEditDoctor: (id: number, payload: UpdateDoctor) => Promise<boolean>;
   handleDeleteDoctor: (id: number) => Promise<boolean>;
-  addDoctor: (payload: AddDoctor) => Promise<boolean>; // Alias
-  updateDoctor: (id: number, payload: Partial<AddDoctor>) => Promise<boolean>; // Alias
+  addDoctor: (payload: CreateDoctor) => Promise<boolean>; // Alias
+  updateDoctor: (id: number, payload: UpdateDoctor) => Promise<boolean>; // Alias
   deleteDoctor: (id: number) => Promise<boolean>; // Alias
   refetchDoctors: () => Promise<void>;
   refetch: () => Promise<void>; // Alias
@@ -86,7 +86,7 @@ export function useDoctors({
 
   // 2. Mutation: Add Doctor
   const addMutation = useMutation({
-    mutationFn: async (payload: AddDoctor) => {
+    mutationFn: async (payload: CreateDoctor) => {
       const res = await doctorService.addDoctor(payload);
       if (res.status && res.data) {
         return res.data;
@@ -113,7 +113,7 @@ export function useDoctors({
       payload,
     }: {
       id: number;
-      payload: Partial<AddDoctor>;
+      payload: UpdateDoctor;
     }) => {
       const res = await doctorService.updateDoctor(id, payload);
       if (res.status && res.data) {
@@ -157,7 +157,7 @@ export function useDoctors({
   });
 
   // Action: Add Doctor with boolean return contract
-  const handleAddDoctor = async (payload: AddDoctor): Promise<boolean> => {
+  const handleAddDoctor = async (payload: CreateDoctor): Promise<boolean> => {
     setMutationError(null);
     try {
       await addMutation.mutateAsync(payload);
@@ -172,7 +172,7 @@ export function useDoctors({
   // Action: Edit Doctor with boolean return contract
   const handleEditDoctor = async (
     id: number,
-    payload: Partial<AddDoctor>,
+    payload: UpdateDoctor,
   ): Promise<boolean> => {
     setMutationError(null);
     try {

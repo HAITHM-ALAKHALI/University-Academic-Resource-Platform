@@ -291,7 +291,7 @@ export default function ContentManagementView() {
               <option value="">كافة المواد...</option>
               {filteredOfferings.map((offering) => (
                 <option key={offering.offering_id} value={offering.offering_id}>
-                  {offering.course?.course_name_ar ||
+                  {offering.course_name ||
                     `مقرر #${offering.offering_id}`}
                 </option>
               ))}
@@ -463,7 +463,7 @@ export default function ContentManagementView() {
                         </td>
 
                         <td className="px-4 py-4 whitespace-nowrap text-[#A5B4BF]">
-                          {item.uploaded_by_name || "مستخدم"}
+                          {item.uploaded_by_name ?? "—"}
                         </td>
 
                         <td className="px-4 py-4 whitespace-nowrap">
@@ -666,9 +666,9 @@ export default function ContentManagementView() {
                       </span>
                     )}
                   </div>
-                  {previewContent.file_path && (
+                  {previewContent.file_url && (
                     <a
-                      href={`/storage/${previewContent.file_path}`}
+                      href={previewContent.file_url}
                       download
                       target="_blank"
                       rel="noreferrer"
@@ -1015,9 +1015,9 @@ function UploadModal({
                   <option value="">
                     {!modalLevelId ? "اختر المستوى أولاً" : "اختر الترم..."}
                   </option>
-                  {semestersList.map((sem: any) => (
+                  {semestersList.map((sem) => (
                     <option key={sem.semester_id} value={sem.semester_id}>
-                      {sem.semester_name || sem.name}
+                      {sem.name}
                     </option>
                   ))}
                 </select>

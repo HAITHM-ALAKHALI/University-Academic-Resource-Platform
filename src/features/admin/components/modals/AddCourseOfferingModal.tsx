@@ -13,61 +13,35 @@ interface AddCourseOfferingModalProps {
   onSubmit: (payload: CourseOfferingFormData) => Promise<boolean>;
   courses: CourseEntity[];
   semesters: SemesterEntity[];
-  initialData?: any | null;
   isSubmitting?: boolean;
 }
 
+/**
+ * Create-only offering modal.
+ *
+ * Editing is intentionally unsupported while `GET /api/course-offerings` omits
+ * `course_id` and `semester_id`: the edit form could not preselect the correct
+ * records without inferring identifiers from names.
+ */
 export const AddCourseOfferingModal: React.FC<AddCourseOfferingModalProps> = ({
   isOpen,
   onClose,
   onSubmit,
   courses,
   semesters,
-  initialData,
   isSubmitting = false,
 }) => {
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [selectedSemesterId, setSelectedSemesterId] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const isEditMode = Boolean(initialData);
-
   useEffect(() => {
-    if (initialData) {
-      // 1. تحديد المادة الافتراضية
-      const cId =
-        initialData.course_id ||
-        initialData.offeringData?.course_id ||
-        courses.find(
-          (c) =>
-            c.course_name_ar ===
-            (initialData.course_name ||
-              initialData.offeringData?.course?.course_name_ar),
-        )?.course_id;
+    if (!isOpen) return;
 
-      setSelectedCourseId(cId ? String(cId) : "");
-
-      // 2. تحديد الترم الافتراضي
-      const sId =
-        initialData.semester_id ||
-        initialData.offeringData?.semester_id ||
-        semesters.find(
-          (s) =>
-            s.name ===
-              (initialData.semester_name ||
-                initialData.offeringData?.semester?.name) ||
-            s.semester_name ===
-              (initialData.semester_name ||
-                initialData.offeringData?.semester?.name),
-        )?.semester_id;
-
-      setSelectedSemesterId(sId ? String(sId) : "");
-    } else {
-      setSelectedCourseId("");
-      setSelectedSemesterId("");
-    }
+    setSelectedCourseId("");
+    setSelectedSemesterId("");
     setValidationError(null);
-  }, [initialData, isOpen, courses, semesters]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -97,11 +71,7 @@ export const AddCourseOfferingModal: React.FC<AddCourseOfferingModalProps> = ({
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
           <div className="flex items-center gap-2 text-[#F4F7F6]">
             <BookOpen className="h-5 w-5 text-[#899C9A]" />
-            <h3 className="text-base font-bold">
-              {isEditMode
-                ? "تعديل بيانات المقرر المطروح"
-                : "طرح مقرر دراسي في ترم"}
-            </h3>
+            <h3 className="text-base font-bold">طرح مقرر دراسي في ترم</h3>
           </div>
           <button
             type="button"
@@ -152,9 +122,7 @@ export const AddCourseOfferingModal: React.FC<AddCourseOfferingModalProps> = ({
               <option value="">-- اختر الفصل الدراسي --</option>
               {semesters.map((s) => (
                 <option key={s.semester_id} value={s.semester_id}>
-                  {s.name ||
-                    s.semester_name ||
-                    `الفصل الدراسي ${s.semester_number}`}
+                  {s.name || `الفصل الدراسي ${s.semester_number}`}
                 </option>
               ))}
             </select>
@@ -178,10 +146,10 @@ export const AddCourseOfferingModal: React.FC<AddCourseOfferingModalProps> = ({
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>{isEditMode ? "جاري الحفظ..." : "جاري الطرح..."}</span>
+                  <span>جاري الطرح...</span>
                 </>
               ) : (
-                <span>{isEditMode ? "حفظ التعديلات" : "طرح المقرر"}</span>
+                <span>طرح المقرر</span>
               )}
             </button>
           </div>

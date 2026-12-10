@@ -3,10 +3,10 @@ import { apiClient } from "./api";
 import type {
   UserPayload,
   CheckUserCredentials,
-  AuthenticatedUser,
   ApiResponse,
   AdminCreationResult,
 } from "../types/api";
+import type { AuthenticatedUserWire } from "./normalize/auth";
 
 export const userService = {
   /**
@@ -15,8 +15,8 @@ export const userService = {
    */
   checkUser: async (
     credentials: CheckUserCredentials,
-  ): Promise<ApiResponse<AuthenticatedUser>> => {
-    const response = await apiClient.post<ApiResponse<AuthenticatedUser>>(
+  ): Promise<ApiResponse<AuthenticatedUserWire>> => {
+    const response = await apiClient.post<ApiResponse<AuthenticatedUserWire>>(
       "/check-user",
       credentials,
     );

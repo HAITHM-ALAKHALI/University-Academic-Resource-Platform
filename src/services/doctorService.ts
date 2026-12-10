@@ -2,7 +2,8 @@ import { apiClient } from "./api";
 import type {
   DoctorEntity,
   DoctorsInfo,
-  AddDoctor,
+  CreateDoctor,
+  UpdateDoctor,
   ApiResponse,
 } from "../types/api";
 
@@ -22,7 +23,7 @@ export const doctorService = {
   },
 
   // POST: إنشاء دكتور جديد
-  addDoctor: async (payload: AddDoctor): Promise<ApiResponse<DoctorEntity>> => {
+  addDoctor: async (payload: CreateDoctor): Promise<ApiResponse<DoctorEntity>> => {
     const response = await apiClient.post<ApiResponse<DoctorEntity>>(
       "/doctors",
       payload,
@@ -33,7 +34,7 @@ export const doctorService = {
   // PUT: تحديث بيانات دكتور
   updateDoctor: async (
     id: number,
-    payload: Partial<AddDoctor>,
+    payload: UpdateDoctor,
   ): Promise<ApiResponse<DoctorEntity>> => {
     const response = await apiClient.put<ApiResponse<DoctorEntity>>(
       `/doctors/${id}`,

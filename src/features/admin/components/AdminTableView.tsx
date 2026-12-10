@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import type { AdminView } from "../../../types/app";
+import type { SemesterEntity } from "../../../types/api";
 import { adminNavItems } from "../../../constants/adminNav";
 import { useDepartments } from "../../../hooks/useDepartments";
 import { useCourses } from "../../../hooks/useCourses";
@@ -46,6 +47,24 @@ const staticTableData: Record<string, { headers: string[]; rows: string[][] }> =
       ],
     },
   };
+
+/**
+ * Resolves a semester by display name only when the match is unambiguous.
+ *
+ * Used for presentation only. Identifiers are never derived from names.
+ */
+function resolveUniqueSemester(
+  semesters: SemesterEntity[],
+  semesterName: string,
+): SemesterEntity | undefined {
+  if (!semesterName) return undefined;
+
+  const matches = semesters.filter(
+    (semester) => semester.name === semesterName,
+  );
+
+  return matches.length === 1 ? matches[0] : undefined;
+}
 
 export function AdminTableView({
   view,
@@ -127,16 +146,15 @@ export function AdminTableView({
     if (view === "levels") {
       return {
         headers: ["المعرف", "اسم المستوى", "رقم المستوى", "القسم", "الإجراءات"],
-        rows: levels.map((l: any) => {
+        rows: levels.map((l) => {
           const levelTitle =
             l.name ||
-            l.level_name ||
             (l.level_number ? `المستوى ${l.level_number}` : "#");
 
           const deptName =
-            l.department?.name ||
             l.department_name ||
-            departments.find((d: any) => d.department_id === l.department_id)
+            l.department?.name ||
+            departments.find((d) => d.department_id === l.department_id)
               ?.name ||
             "";
 
@@ -163,7 +181,6 @@ export function AdminTableView({
         ],
         rows: semesters.map((s) => {
           const semesterTitle =
-            s.semester_name ||
             s.name ||
             (s.semester_number ? `الفصل الدراسي ${s.semester_number}` : "#");
 
@@ -236,67 +253,42 @@ export function AdminTableView({
           "المستوى / القسم",
           "الإجراءات",
         ],
-        rows: offerings.map((o: any) => {
-          // 1. المادة ورمزها
-          const courseTitle =
-            o.course?.course_name_ar ||
-            o.course_name ||
-            courses.find((c) => c.course_id === o.course_id)?.course_name_ar ||
-            "—";
+        rows: offerings.map((o) => {
+          const courseTitle = o.course_name || "—";
+          const courseCode = o.course_code || "—";
+          const semesterName = o.semester_name || "—";
 
-          const courseCode =
-            o.course?.course_code ||
-            o.course_code ||
-            courses.find((c) => c.course_id === o.course_id)?.course_code ||
-            "—";
-
-          // 2. اسم الترم
-          const currentSemesterName =
-            o.semester?.name || o.semester_name || "—";
-
-          // 3. العثور على الترم في مصفوفة semesters عبر الـ ID أو الاسم
-          const matchedSemester = semesters.find(
-            (s) =>
-              s.semester_id === o.semester_id ||
-              s.name === currentSemesterName ||
-              s.semester_name === currentSemesterName ||
-              (s.semester_number &&
-                `الفصل الدراسي ${s.semester_number}` === currentSemesterName),
+          // The API does not return `semester_id`, so the level/department
+          // relationship is resolved only when exactly one semester matches
+          // this name. Otherwise it is unknown and rendered as "—".
+          const uniqueSemester = resolveUniqueSemester(
+            semesters,
+            o.semester_name,
           );
+          const matchedLevel = uniqueSemester
+            ? levels.find((l) => l.level_id === uniqueSemester.level_id)
+            : undefined;
+          const matchedDept = matchedLevel
+            ? departments.find(
+                (d) => d.department_id === matchedLevel.department_id,
+              )
+            : undefined;
 
-          // 4. استخراج المستوى والقسم من مصفوفة levels و departments المحملة محلياً
-          const matchedLevel = levels.find(
-            (l) => l.level_id === matchedSemester?.level_id,
-          );
-
-          const matchedDept = departments.find(
-            (d) => d.department_id === matchedLevel?.department_id,
-          );
-
-          const levelName =
-            matchedLevel?.name ||
-            (matchedLevel?.level_number
-              ? `المستوى ${matchedLevel.level_number}`
-              : "");
-
+          const levelName = matchedLevel?.name || "";
           const deptName =
-            matchedDept?.name ||
-            matchedLevel?.department?.name ||
-            matchedSemester?.department_name ||
-            "";
-
+            matchedDept?.name || matchedLevel?.department_name || "";
           const levelAndDept =
             levelName && deptName
               ? `${levelName} (${deptName})`
               : levelName || deptName || "—";
 
           return [
-            String(o.offering_id || o.id), // row[0]: المعرف للعمليات
-            courseTitle, // row[1]: اسم المقرر
-            courseCode, // row[2]: رمز المقرر
-            currentSemesterName, // row[3]: الترم الدراسي
-            levelAndDept, // row[4]: المستوى / القسم
-            "", // row[5]: الإجراءات (تعديل / حذف)
+            String(o.offering_id),
+            courseTitle,
+            courseCode,
+            semesterName,
+            levelAndDept,
+            "",
           ];
         }),
       };
@@ -394,6 +386,14 @@ export function AdminTableView({
 
   return (
     <div className="space-y-4 fade-in">
+      {view === "course_offerings" && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-200">
+          تعديل طرح المقرر معطّل مؤقتاً: واجهة الـ API لا تعيد معرف المقرر
+          ومعرف الترم، ولا يمكن اشتقاقهما من الأسماء بأمان. الإنشاء والحذف
+          وإسناد الدكاترة تعمل كما هي.
+        </div>
+      )}
+
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -527,7 +527,17 @@ export function AdminTableView({
                               <button
                                 type="button"
                                 onClick={() => onEdit(row)}
-                                className="flex items-center gap-1 rounded-lg border border-white/[0.07] bg-[#242D42] px-2.5 py-1 text-xs font-bold text-[#AABCAF] transition-colors hover:border-[#899C9A] hover:bg-[#3B4868] hover:text-white cursor-pointer"
+                                disabled={view === "course_offerings"}
+                                title={
+                                  view === "course_offerings"
+                                    ? "التعديل غير متاح حتى تعيد واجهة الـ API معرف المقرر ومعرف الترم"
+                                    : undefined
+                                }
+                                className={`flex items-center gap-1 rounded-lg border border-white/[0.07] bg-[#242D42] px-2.5 py-1 text-xs font-bold text-[#AABCAF] transition-colors ${
+                                  view === "course_offerings"
+                                    ? "cursor-not-allowed opacity-40"
+                                    : "hover:border-[#899C9A] hover:bg-[#3B4868] hover:text-white cursor-pointer"
+                                }`}
                               >
                                 <Edit3 className="h-3.5 w-3.5 text-[#899C9A]" />
                                 <span>تعديل</span>

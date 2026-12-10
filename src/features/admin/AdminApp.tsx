@@ -7,6 +7,10 @@ import type {
   SemesterEntity,
   DoctorEntity,
 } from "../../types/api";
+import {
+  buildUpdateDoctorPayload,
+  buildUpdateLevelPayload,
+} from "../../services/normalize/payloads";
 import { useDoctors } from "../../hooks/useDoctors";
 import { useNotifications } from "../../hooks/useNotifications";
 import { useDepartments } from "../../hooks/useDepartments";
@@ -77,10 +81,8 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
 
   // حالات طرح المقررات
   const [showAddOfferingModal, setShowAddOfferingModal] = useState(false);
-  const [selectedOffering, setSelectedOffering] = useState<any | null>(null);
 
   const [showAssignDoctorModal, setShowAssignDoctorModal] = useState(false);
-  const [showEditOfferingModal, setShowEditOfferingModal] = useState(false);
 
   const [selectedAssignment, setSelectedAssignment] = useState<any | null>(
     null,
@@ -155,7 +157,6 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
     offerings,
     isSubmitting: isOfferingSubmitting,
     handleAddOffering,
-    handleUpdateOffering, // 👈 استخرج دالة التعديل هنا
     handleDeleteOffering,
   } = useCourseOfferings();
 
@@ -232,7 +233,7 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
       if (originalSemester) {
         setSelectedSemester({
           semester_id: originalSemester.semester_id,
-          name: originalSemester.name || originalSemester.semester_name || "",
+          name: originalSemester.name,
           semester_number: originalSemester.semester_number,
           academic_year: originalSemester.academic_year,
           level_id: originalSemester.level_id,
@@ -247,65 +248,17 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
       });
       setShowEditAssignmentModal(true);
     } else if (view === "doctors") {
+      // Rows are derived from `doctorsList`, so the entity is always available.
       const matchedDoctor = doctorsList.find((doc) => doc.doctor_id === id);
-      const userId = Number(row[1]);
-      const fullName = row[2] || "";
 
-      setSelectedDoctor({
-        doctor_id: id,
-        user_id: matchedDoctor?.user_id || userId,
-        user: matchedDoctor?.user || {
-          user_id: userId,
-          full_name: fullName,
-          name_ar: fullName,
-          name_en: "",
-          email: row[3] || "",
-        },
-      });
-      setShowEditDoctorModal(true);
-    } else if (view === "course_offerings") {
-      const originalOffering = offerings.find(
-        (off: any) => (off.offering_id || off.id) === id,
-      ) as any;
-
-      if (originalOffering) {
-        // البحث عن المادة بالـ ID أو بالاسم
-        const targetCourse = courses.find(
-          (c) =>
-            c.course_id === originalOffering.course_id ||
-            c.course_name_ar ===
-              (originalOffering.course?.course_name_ar ||
-                originalOffering.course_name),
-        );
-
-        // البحث عن الترم بالـ ID أو بالاسم
-        const targetSemester = semesters.find(
-          (s) =>
-            s.semester_id === originalOffering.semester_id ||
-            s.name ===
-              (originalOffering.semester?.name ||
-                originalOffering.semester_name) ||
-            s.semester_name ===
-              (originalOffering.semester?.name ||
-                originalOffering.semester_name),
-        );
-
-        setSelectedOffering({
-          offering_id: id,
-          course_id: targetCourse
-            ? targetCourse.course_id
-            : (originalOffering.course_id ?? 0),
-          semester_id: targetSemester
-            ? targetSemester.semester_id
-            : (originalOffering.semester_id ?? 0),
-          course_name:
-            targetCourse?.course_name_ar || originalOffering.course_name || "",
-          semester_name:
-            targetSemester?.name || originalOffering.semester_name || "",
-          offeringData: originalOffering,
-        });
+      if (matchedDoctor) {
+        setSelectedDoctor(matchedDoctor);
+        setShowEditDoctorModal(true);
       }
-      setShowEditOfferingModal(true);
+    } else if (view === "course_offerings") {
+      // Offering editing is intentionally disabled: the API does not return
+      // `course_id` or `semester_id`, and they must never be inferred from
+      // `course_code` / `semester_name`.
     } else {
       setDialogType("edit");
       setShowDialog(true);
@@ -515,7 +468,15 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
       <AddLevelModal
         isOpen={showAddLevelModal}
         onClose={() => setShowAddLevelModal(false)}
-        onSubmit={addLevel}
+        onSubmit={async (payload) => {
+          if (payload.mode !== "create") return false;
+
+          return addLevel({
+            name: payload.name,
+            level_number: payload.levelNumber,
+            department_ids: payload.departmentIds,
+          });
+        }}
         departments={departments}
         isSubmitting={isLevelSubmitting}
       />
@@ -528,7 +489,16 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
             setSelectedLevel(null);
           }}
           onSubmit={async (payload) => {
-            const success = await updateLevel(selectedLevel.level_id, payload);
+            if (payload.mode !== "edit") return false;
+
+            const success = await updateLevel(
+              selectedLevel.level_id,
+              buildUpdateLevelPayload({
+                name: payload.name,
+                levelNumber: payload.levelNumber,
+                departmentId: payload.departmentId,
+              }),
+            );
             if (success) {
               setShowEditLevelModal(false);
               setSelectedLevel(null);
@@ -578,7 +548,14 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
       <AddDoctorModal
         isOpen={showAddDoctorModal}
         onClose={() => setShowAddDoctorModal(false)}
-        onSubmit={handleAddDoctor}
+        onSubmit={async (payload) => {
+          if (payload.mode !== "create") return false;
+
+          return handleAddDoctor({
+            name_ar: payload.nameAr,
+            name_en: payload.nameEn,
+          });
+        }}
         isSubmitting={isDoctorSubmitting}
       />
 
@@ -590,9 +567,11 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
             setSelectedDoctor(null);
           }}
           onSubmit={async (payload) => {
+            if (payload.mode !== "edit") return false;
+
             const success = await handleEditDoctor(
               selectedDoctor.doctor_id,
-              payload,
+              buildUpdateDoctorPayload({ fullName: payload.fullName }),
             );
             if (success) {
               setShowEditDoctorModal(false);
@@ -620,36 +599,6 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
           return Boolean(newOfferingId);
         }}
       />
-
-      {/* نافذة تعديل طرح المقرر */}
-      {selectedOffering && (
-        <AddCourseOfferingModal
-          isOpen={showEditOfferingModal}
-          onClose={() => {
-            setShowEditOfferingModal(false);
-            setSelectedOffering(null);
-          }}
-          initialData={selectedOffering}
-          courses={courses}
-          semesters={semesters}
-          isSubmitting={isOfferingSubmitting}
-          onSubmit={async (payload) => {
-            const success = await handleUpdateOffering(
-              selectedOffering.offering_id,
-              {
-                course_id: payload.course_id,
-                semester_id: payload.semester_id,
-              },
-            );
-
-            if (success) {
-              setShowEditOfferingModal(false);
-              setSelectedOffering(null);
-            }
-            return success;
-          }}
-        />
-      )}
 
       <AssignDoctorCourseModal
         isOpen={showAssignDoctorModal}

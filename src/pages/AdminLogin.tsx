@@ -2,20 +2,13 @@ import React, { useState } from "react";
 import axios from "axios";
 import { apiClient } from "../services/api"; // تأكد من صحة مسار ملف axios apiClient لديك
 import { setAuthData } from "../services/authStorage";
+import { interpretLoginResponse } from "../services/normalize/auth";
+import type { LoginResponseWire } from "../services/normalize/auth";
 import type { AuthenticatedUser, ApiErrorResponse } from "../types/api";
 
 export interface AdminLoginProps {
   onLoginSuccess?: (user: AuthenticatedUser) => void;
   onBackToHome?: () => void;
-}
-
-interface LoginApiResponse {
-  status: boolean;
-  message: string;
-  access_token: string;
-  token_type: string;
-  expires_in: number;
-  user: AuthenticatedUser;
 }
 
 export const AdminLogin: React.FC<AdminLoginProps> = ({
@@ -34,24 +27,31 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
 
     try {
       // 1. الاتصال بمسار الـ JWT Login الجديد
-      const res = await apiClient.post<LoginApiResponse>("/login", {
+      const res = await apiClient.post<LoginResponseWire>("/login", {
         email: email.trim(),
         password,
       });
 
-      if (res.data.status && res.data.access_token) {
+      const outcome = interpretLoginResponse(res.data);
+
+      if (outcome.kind === "success") {
         // 2. تخزين التوكن وبيانات المستخدم عبر طبقة التخزين الموحّدة
         //    expires_in يُخزَّن لأن الـ Backend يرفض تجديد التوكن المنتهي،
         //    فيجب التجديد قبل انتهاء الصلاحية.
-        setAuthData(res.data.access_token, res.data.user, res.data.expires_in);
+        setAuthData(outcome.accessToken, outcome.user, outcome.expiresIn);
 
         if (onLoginSuccess) {
-          onLoginSuccess(res.data.user);
+          onLoginSuccess(outcome.user);
         } else {
           window.location.href = "/";
         }
+      } else if (outcome.kind === "invalid") {
+        // استجابة ناجحة ظاهرياً لكنها لا تحمل مستخدماً صالحاً
+        setError(
+          "تعذر قراءة بيانات المستخدم من الخادم. يرجى المحاولة مرة أخرى.",
+        );
       } else {
-        setError(res.data.message || "فشل التحقق من بيانات الدخول");
+        setError(outcome.backendMessage || "فشل التحقق من بيانات الدخول");
       }
     } catch (err: unknown) {
       if (axios.isAxiosError<ApiErrorResponse>(err) && err.response) {
