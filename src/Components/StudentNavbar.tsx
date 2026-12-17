@@ -8,8 +8,16 @@ import {
   Menu,
   X,
   LogOut,
+  Moon,
+  Sun,
 } from "lucide-react";
 import type { NavState } from "./StudentApp";
+import { useTheme } from "../hooks/useTheme";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { Drawer } from "../ui/Drawer";
+import { IconButton } from "../ui/IconButton";
+import { cn } from "../ui/cn";
 
 interface StudentNavbarProps {
   nav: NavState;
@@ -26,230 +34,253 @@ export default function StudentNavbar({
 }: StudentNavbarProps) {
   const [showAbout, setShowAbout] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const { theme, toggleTheme } = useTheme();
 
   const isHomeActive = nav.screen === "home";
   const isDepartmentsActive = nav.screen === "departments";
+
+  const themeLabel =
+    theme === "dark"
+      ? "التبديل إلى الوضع الفاتح"
+      : "التبديل إلى الوضع الداكن";
 
   const handleNavigate = (targetScreen: NavState["screen"]) => {
     navigate({ screen: targetScreen });
     setMobileMenuOpen(false);
   };
 
+  const navButtonClass = (active: boolean) =>
+    cn(
+      "focus-ring flex min-h-11 w-full items-center gap-3 rounded-control border-s-2 px-3 text-start text-base transition-colors",
+      active
+        ? "border-accent bg-accent-tint font-medium text-accent"
+        : "border-transparent text-ink-2 hover:bg-surface-2 hover:text-ink",
+    );
+
   return (
     <>
-      <header
-        className="sticky top-0 z-50 w-full transition-all"
-        style={{
-          background: "rgba(36, 45, 66, 0.85)",
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.06)",
-        }}
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          {/* Brand Logo & Name */}
+      <header className="sticky top-0 z-50 w-full border-b border-line bg-canvas">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => handleNavigate("home")}
-            className="flex items-center gap-3 rounded-xl bg-transparent border-0 p-1 text-right transition-transform hover:scale-[1.02] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7DA49F]"
+            className="focus-ring -ms-1 flex min-w-0 shrink-0 items-center gap-2.5 rounded-control p-1 text-start transition-colors"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-[#323D59] to-[#7DA49F] text-[#F8FAFC] shadow-md shadow-[#242D42]/50 border border-[#7DA49F]/30">
-              <GraduationCap className="h-6 w-6" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-['Outfit'] text-lg font-extrabold tracking-tight text-[#F8FAFC]">
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center border border-ink bg-ink text-canvas"
+            >
+              <GraduationCap className="h-[18px] w-[18px]" />
+            </span>
+            <span className="min-w-0 leading-none">
+              <span className="block font-display text-base font-semibold text-ink">
                 دراستي
               </span>
-              <span className="text-[10px] font-semibold text-[#7DA49F]">
+              <span className="mt-1 hidden truncate text-base text-ink-3 sm:block">
                 بوابة الموارد الأكاديمية
               </span>
-            </div>
+            </span>
           </button>
 
-          {/* Desktop Navigation Tabs */}
-          <nav className="hidden md:flex items-center gap-1.5 rounded-2xl border border-white/[0.07] bg-[#323D59]/70 p-1 shadow-inner">
+          <nav
+            aria-label="التنقل الرئيسي"
+            className="mx-auto hidden items-center gap-1 lg:flex"
+          >
             <button
               type="button"
               onClick={() => handleNavigate("home")}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 cursor-pointer border-0 ${
+              aria-current={isHomeActive ? "page" : undefined}
+              className={cn(
+                "focus-ring inline-flex h-11 items-center gap-2 rounded-control px-3 text-base transition-colors",
                 isHomeActive
-                  ? "bg-[#7DA49F]/20 text-[#F8FAFC] shadow-sm border border-[#7DA49F]/35"
-                  : "bg-transparent text-[#A5B4BF] hover:bg-white/[0.05] hover:text-[#F8FAFC]"
-              }`}
+                  ? "bg-accent-tint font-medium text-accent"
+                  : "text-ink-2 hover:bg-surface-2 hover:text-ink",
+              )}
             >
-              <LayoutGrid className="h-4 w-4" />
+              <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>الرئيسية</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleNavigate("departments")}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 cursor-pointer border-0 ${
+              aria-current={isDepartmentsActive ? "page" : undefined}
+              className={cn(
+                "focus-ring inline-flex h-11 items-center gap-2 rounded-control px-3 text-base transition-colors",
                 isDepartmentsActive
-                  ? "bg-[#7DA49F]/20 text-[#F8FAFC] shadow-sm border border-[#7DA49F]/35"
-                  : "bg-transparent text-[#A5B4BF] hover:bg-white/[0.05] hover:text-[#F8FAFC]"
-              }`}
+                  ? "bg-accent-tint font-medium text-accent"
+                  : "text-ink-2 hover:bg-surface-2 hover:text-ink",
+              )}
             >
-              <Layers className="h-4 w-4" />
+              <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>التخصصات</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowAbout(true)}
-              className="flex items-center gap-2 rounded-xl bg-transparent border-0 px-4 py-2 text-sm font-semibold text-[#A5B4BF] transition-all duration-200 hover:bg-white/[0.05] hover:text-[#F8FAFC] cursor-pointer"
+              className="focus-ring inline-flex h-11 items-center gap-2 rounded-control px-3 text-base text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
             >
-              <Info className="h-4 w-4" />
+              <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>عن المنصة</span>
             </button>
           </nav>
 
-          {/* Action / Admin Button */}
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onSwitchAdmin}
-              className="flex items-center gap-2 rounded-xl border border-[#7DA49F]/30 bg-[#323D59] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#F8FAFC] shadow-md shadow-[#242D42]/40 transition-all duration-200 hover:border-[#7DA49F]/50 hover:bg-[#3B4868] hover:scale-[1.02] cursor-pointer active:scale-95"
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <IconButton
+              label={themeLabel}
+              onClick={toggleTheme}
+              size="sm"
+              className="border border-line"
             >
-              <SlidersHorizontal className="h-4 w-4 text-[#7DA49F]" />
-              <span>لوحة المشرف</span>
-            </button>
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </IconButton>
 
             {onLogout && (
-              <button
-                type="button"
+              <IconButton
+                label="تسجيل الخروج"
                 onClick={onLogout}
-                title="تسجيل الخروج"
-                className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs sm:text-sm font-bold text-rose-300 shadow-md shadow-[#242D42]/40 transition-all duration-200 hover:border-rose-500/50 hover:bg-rose-500/20 hover:scale-[1.02] cursor-pointer active:scale-95"
+                size="sm"
+                className="max-sm:hidden border border-line"
               >
-                <LogOut className="h-4 w-4 text-rose-400" />
-                <span className="hidden sm:inline">تسجيل الخروج</span>
-              </button>
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
             )}
 
-            {/* Mobile Menu Toggle Button */}
-            <button
+            <Button
               type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="القائمة"
-              className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-[#F8FAFC] transition-colors hover:bg-white/[0.08] cursor-pointer"
+              variant="outline"
+              size="sm"
+              onClick={onSwitchAdmin}
+              leftIcon={
+                <SlidersHorizontal
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+              }
+              className="border-line"
+            >
+              لوحة المشرف
+            </Button>
+
+            <IconButton
+              label={
+                mobileMenuOpen ? "إغلاق قائمة التنقل" : "فتح قائمة التنقل"
+              }
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="student-mobile-nav"
+              size="sm"
+              className="border border-line lg:hidden"
             >
               {mobileMenuOpen ? (
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Menu className="h-5 w-5" />
+                <Menu className="h-4 w-4" aria-hidden="true" />
               )}
-            </button>
+            </IconButton>
           </div>
         </div>
+      </header>
 
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div className="border-t border-white/[0.06] bg-[#242D42]/95 backdrop-blur-xl px-4 py-3 md:hidden flex flex-col gap-1.5 animate-fadeIn">
-            <button
-              type="button"
-              onClick={() => handleNavigate("home")}
-              className={`flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-right text-sm font-semibold transition-colors border-0 cursor-pointer ${
-                isHomeActive
-                  ? "bg-[#7DA49F]/20 text-[#F8FAFC]"
-                  : "bg-transparent text-[#A5B4BF] hover:bg-white/[0.05] hover:text-[#F8FAFC]"
-              }`}
-            >
-              <LayoutGrid className="h-4 w-4" />
-              <span>الرئيسية</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleNavigate("departments")}
-              className={`flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-right text-sm font-semibold transition-colors border-0 cursor-pointer ${
-                isDepartmentsActive
-                  ? "bg-[#7DA49F]/20 text-[#F8FAFC]"
-                  : "bg-transparent text-[#A5B4BF] hover:bg-white/[0.05] hover:text-[#F8FAFC]"
-              }`}
-            >
-              <Layers className="h-4 w-4" />
-              <span>التخصصات</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowAbout(true);
-                setMobileMenuOpen(false);
-              }}
-              className="flex w-full items-center gap-3 rounded-lg bg-transparent border-0 px-3.5 py-2.5 text-right text-sm font-semibold text-[#A5B4BF] hover:bg-white/[0.05] hover:text-[#F8FAFC] cursor-pointer"
-            >
-              <Info className="h-4 w-4" />
-              <span>عن المنصة</span>
-            </button>
-
-            {onLogout && (
+      <Drawer
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title="القائمة"
+        description="التنقل بين صفحات بوابة الموارد الأكاديمية."
+        side="start"
+        closeLabel="إغلاق قائمة التنقل"
+      >
+        <nav id="student-mobile-nav" aria-label="التنقل في بوابة الطالب">
+          <ul className="space-y-1">
+            <li>
+              <button
+                type="button"
+                onClick={() => handleNavigate("home")}
+                aria-current={isHomeActive ? "page" : undefined}
+                className={navButtonClass(isHomeActive)}
+              >
+                <LayoutGrid
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>الرئيسية</span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => handleNavigate("departments")}
+                aria-current={isDepartmentsActive ? "page" : undefined}
+                className={navButtonClass(isDepartmentsActive)}
+              >
+                <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>التخصصات</span>
+              </button>
+            </li>
+            <li>
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  onLogout();
+                  setShowAbout(true);
                 }}
-                className="flex w-full items-center gap-3 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3.5 py-2.5 text-right text-sm font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                className={navButtonClass(false)}
               >
-                <LogOut className="h-4 w-4 text-rose-400" />
-                <span>تسجيل الخروج</span>
+                <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>عن المنصة</span>
               </button>
-            )}
+            </li>
+          </ul>
+        </nav>
+
+        {onLogout && (
+          <div className="mt-5 border-t border-line pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onLogout();
+              }}
+              leftIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
+              className="w-full justify-start text-error hover:border-line-strong hover:bg-error-tint hover:text-error"
+            >
+              تسجيل الخروج
+            </Button>
           </div>
         )}
-      </header>
+      </Drawer>
 
-      {/* About Modal Dialog */}
-      {showAbout && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md animate-fadeIn"
-          onClick={() => setShowAbout(false)}
-        >
-          <div
-            className="w-full max-w-lg rounded-2xl border border-white/[0.1] bg-[#323D59] p-6 shadow-2xl transition-all text-right"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-white/[0.07] pb-4 mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#323D59] to-[#7DA49F] text-[#F8FAFC] shadow-sm">
-                  <GraduationCap className="h-5 w-5" />
-                </div>
-                <h3 className="text-lg font-bold text-[#F8FAFC]">
-                  عن منصة دراستي
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAbout(false)}
-                className="rounded-lg p-1.5 text-[#A5B4BF] hover:bg-white/[0.06] hover:text-[#F8FAFC] transition-colors cursor-pointer border-0 bg-transparent"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-sm text-[#A5B4BF] leading-relaxed">
-              <p>
-                <strong className="text-[#F8FAFC]">دراستي</strong> هي منصة أكاديمية شاملة صُممت خصيصاً لمساعدة الطلاب في الوصول السريع والمنظم إلى كافة المقررات الدراسية، المحاضرات، الكتب والمراجع، الواجبات، ونماذج الامتحانات السابقة.
-              </p>
-              <p>
-                تعتمد المنصة هيكلية واضحة تنقلك من القسم الأكاديمي إلى المستوى، فالفصل الدراسي، وصولاً إلى المادة المطلوبة بضغطة زر واحدة.
-              </p>
-            </div>
-
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowAbout(false)}
-                className="rounded-xl bg-[#7DA49F] px-5 py-2 text-sm font-bold text-[#1E2638] shadow-md transition-all hover:opacity-90 cursor-pointer border-0"
-              >
-                إغلاق
-              </button>
-            </div>
-          </div>
+      <Dialog
+        open={showAbout}
+        onClose={() => setShowAbout(false)}
+        title="عن منصة دراستي"
+        size="md"
+        closeLabel="إغلاق نافذة التعريف"
+        footer={
+          <Button type="button" variant="primary" onClick={() => setShowAbout(false)}>
+            إغلاق
+          </Button>
+        }
+      >
+        <div className="space-y-4 text-base leading-relaxed text-ink-2">
+          <p>
+            <strong className="font-semibold text-ink">دراستي</strong> هي منصة
+            أكاديمية شاملة صُممت خصيصاً لمساعدة الطلاب في الوصول السريع والمنظم
+            إلى كافة المقررات الدراسية، المحاضرات، الكتب والمراجع، الواجبات،
+            ونماذج الامتحانات السابقة.
+          </p>
+          <p>
+            تعتمد المنصة هيكلية واضحة تنقلك من القسم الأكاديمي إلى المستوى،
+            فالفصل الدراسي، وصولاً إلى المادة المطلوبة بضغطة زر واحدة.
+          </p>
         </div>
-      )}
+      </Dialog>
     </>
   );
 }

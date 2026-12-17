@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
-import { X, Loader2 } from "lucide-react";
 import type { AddCourse, CourseEntity } from "../../../../types/api";
+import { Alert } from "../../../../ui/Alert";
+import { Button } from "../../../../ui/Button";
+import { Dialog } from "../../../../ui/Dialog";
+import { Field } from "../../../../ui/Field";
+import { Input } from "../../../../ui/Input";
 
 interface AddCourseModalProps {
   isOpen: boolean;
@@ -42,8 +46,8 @@ export function AddCourseModal({
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setValidationError(null);
 
     if (!courseCode.trim() || !nameAr.trim() || !nameEn.trim()) {
@@ -64,115 +68,84 @@ export function AddCourseModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/[0.08] bg-[#242D42] shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
-          <h3 className="text-sm font-bold text-[#F4F7F6]">
-            {isEditMode
-              ? "تعديل بيانات المادة الدراسية"
-              : "إضافة مادة دراسية جديدة"}
-          </h3>
-          <button
+    <Dialog
+      open
+      onClose={onClose}
+      title={
+        isEditMode ? "تعديل بيانات المادة الدراسية" : "إضافة مادة دراسية جديدة"
+      }
+      description="أدخل رمز المادة واسميها بالعربية والإنجليزية."
+      footer={
+        <>
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
-            className="rounded-lg p-1 text-[#AABCAF] hover:bg-white/[0.05] hover:text-white"
+            disabled={isSubmitting}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+            إلغاء
+          </Button>
+          <Button
+            type="submit"
+            form="admin-course-form"
+            isLoading={isSubmitting}
+          >
+            {isEditMode ? "حفظ التعديلات" : "إضافة المادة"}
+          </Button>
+        </>
+      }
+    >
+      <form id="admin-course-form" onSubmit={handleSubmit} className="space-y-4">
+        {validationError && <Alert tone="error">{validationError}</Alert>}
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
-          {validationError && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-              {validationError}
-            </div>
-          )}
-
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-              رمز المادة (Course Code) <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+          <Field label="رمز المادة" htmlFor="course-code" required>
+            <Input
+              id="course-code"
               required
               value={courseCode}
-              onChange={(e) => setCourseCode(e.target.value)}
-              placeholder="مثال: CS101"
-              className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 font-['JetBrains_Mono'] text-xs text-white placeholder-[#AABCAF]/60 uppercase outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
+              onChange={(event) => setCourseCode(event.target.value)}
+              placeholder="CS101"
+              className="font-mono uppercase"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-              اسم المادة (بالعربية) <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={nameAr}
-              onChange={(e) => setNameAr(e.target.value)}
-              placeholder="مثال: مقدمة في علوم الحاسوب"
-              className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-              اسم المادة (بالإنجليزية) <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={nameEn}
-              onChange={(e) => setNameEn(e.target.value)}
-              placeholder="مثال: Introduction to CS"
-              className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-              عدد الساعات المعتمدة <span className="text-red-400">*</span>
-            </label>
-            <input
+          <Field label="الساعات" htmlFor="course-hours" required>
+            <Input
+              id="course-hours"
               type="number"
               min={1}
               max={10}
               required
               value={creditHours}
-              onChange={(e) => setCreditHours(Number(e.target.value))}
-              className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
+              onChange={(event) => setCreditHours(Number(event.target.value))}
             />
-          </div>
+          </Field>
+        </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-[#AABCAF] transition-colors hover:bg-white/[0.05] hover:text-white"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex items-center gap-2 rounded-xl bg-[#899C9A] px-4 py-2 text-xs font-bold text-[#1D263B] shadow-md transition-all hover:bg-[#AABCAF] disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>جاري الحفظ...</span>
-                </>
-              ) : (
-                <span>{isEditMode ? "حفظ التعديلات" : "إضافة المادة"}</span>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <Field label="اسم المادة بالعربية" htmlFor="course-name-ar" required>
+          <Input
+            id="course-name-ar"
+            required
+            value={nameAr}
+            onChange={(event) => setNameAr(event.target.value)}
+            placeholder="مثال: مقدمة في علوم الحاسوب"
+          />
+        </Field>
+
+        <Field label="اسم المادة بالإنجليزية" htmlFor="course-name-en" required>
+          <Input
+            id="course-name-en"
+            required
+            value={nameEn}
+            onChange={(event) => setNameEn(event.target.value)}
+            placeholder="Introduction to CS"
+            dir="ltr"
+          />
+        </Field>
+      </form>
+    </Dialog>
   );
 }
+
+export default AddCourseModal;

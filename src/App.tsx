@@ -1,7 +1,8 @@
-import { useState, useMemo, lazy, Suspense } from "react";
+import { useState, useMemo, lazy, Suspense, useEffect } from "react";
 import { courses } from "./data";
 import type { Page, Lang } from "./types/app";
 import { useAuth } from "./hooks/useAuth";
+import { Spinner } from "./ui/Spinner";
 
 export type { Page } from "./types/app";
 
@@ -13,16 +14,7 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin"));
 
 function LoadingFallback() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--bg-base)]">
-      <div className="text-center">
-        <div className="loading-spinner mx-auto mb-4" />
-        <div className="text-xs font-medium text-[var(--text-muted)]">
-          جاري التحميل...
-        </div>
-      </div>
-    </div>
-  );
+  return <Spinner fullPage />;
 }
 
 export default function App() {
@@ -36,9 +28,16 @@ export default function App() {
   } = useAuth();
 
   const [page, setPage] = useState<Page>("landing");
-  const [dark, setDark] = useState<boolean>(true);
   const [lang, setLang] = useState<Lang>("ar");
   const [selectedCourseId, setSelectedCourseId] = useState<string>("c1");
+
+  // Document-level language and direction. The admin and student shells keep
+  // their own `dir="rtl"` roots (Arabic-only), which stay authoritative.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.lang = lang;
+    root.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
 
   const selectedCourse = useMemo(
     () => courses.find((c) => c.id === selectedCourseId) || courses[0],
@@ -103,19 +102,11 @@ export default function App() {
 
   // 3. عرض الصفحات العامة والتسجيل (mode === "pages")
   return (
-    <div
-      className={`min-h-screen ${
-        dark
-          ? "bg-[var(--bg-base)] text-[var(--text-primary)]"
-          : "bg-slate-50 text-slate-900"
-      }`}
-    >
+    <div className="min-h-screen bg-canvas text-ink">
       <Suspense fallback={<LoadingFallback />}>
         {effectivePage === "landing" && (
           <LandingPage
-            dark={dark}
             lang={lang}
-            setDark={setDark}
             setLang={setLang}
             setPage={setPage}
             openCourse={handleOpenCourse}
@@ -126,9 +117,7 @@ export default function App() {
 
         {effectivePage === "course" && (
           <CourseDetailPage
-            dark={dark}
             lang={lang}
-            setDark={setDark}
             setLang={setLang}
             setPage={setPage}
             course={selectedCourse}
@@ -152,9 +141,7 @@ export default function App() {
         {effectivePage === "admin" &&
           (isAuthenticated ? (
             <AdminDashboard
-              dark={dark}
               lang={lang}
-              setDark={setDark}
               setLang={setLang}
               setPage={setPage}
               onLogout={handleUserLogout}

@@ -66,7 +66,7 @@ export function CoursesTab({ tx, lang }: CoursesTabProps) {
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span
-                        className="font-['JetBrains_Mono'] rounded-lg px-2.5 py-1 text-xs font-bold"
+                        className="font-mono rounded-lg px-2.5 py-1 text-xs font-bold"
                         style={{
                           backgroundColor: `${c.color}25`,
                           color: c.color,
@@ -82,11 +82,11 @@ export function CoursesTab({ tx, lang }: CoursesTabProps) {
                     <td className="px-6 py-4 text-xs font-semibold text-[#A5B4BF] whitespace-nowrap">
                       {info.instructor}
                     </td>
-                    <td className="px-6 py-4 font-['JetBrains_Mono'] text-xs font-medium text-[#A5B4BF] whitespace-nowrap">
+                    <td className="px-6 py-4 font-mono text-xs font-medium text-[#A5B4BF] whitespace-nowrap">
                       {info.level.split("·")[0].trim()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="flex items-center gap-1.5 font-['Outfit'] font-bold text-[#F8FAFC]">
+                      <span className="flex items-center gap-1.5 font-display font-bold text-[#F8FAFC]">
                         <FileText className="h-3.5 w-3.5 text-[#7DA49F]" />
                         {c.resourceCount}
                       </span>

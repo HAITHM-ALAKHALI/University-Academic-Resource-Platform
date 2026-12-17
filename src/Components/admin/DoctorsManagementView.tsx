@@ -111,7 +111,7 @@ export default function DoctorsManagementView({
       {/* Top Header & Stat Cards */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-['Outfit'] text-2xl font-black text-[#F4F7F6]">
+          <h1 className="font-display text-2xl font-black text-[#F4F7F6]">
             إدارة الدكاترة وأعضاء هيئة التدريس
           </h1>
           <p className="text-xs font-medium text-[#AABCAF] mt-1">
@@ -142,7 +142,7 @@ export default function DoctorsManagementView({
             <div className="text-[11px] font-bold text-[#AABCAF]">
               إجمالي الدكاترة
             </div>
-            <div className="font-['Outfit'] text-xl font-black text-[#F4F7F6]">
+            <div className="font-display text-xl font-black text-[#F4F7F6]">
               {totalDoctors}
             </div>
           </div>
@@ -156,7 +156,7 @@ export default function DoctorsManagementView({
             <div className="text-[11px] font-bold text-[#AABCAF]">
               المواد المرتبطة بدكاترة
             </div>
-            <div className="font-['Outfit'] text-xl font-black text-[#F4F7F6]">
+            <div className="font-display text-xl font-black text-[#F4F7F6]">
               {linkedCoursesCount}
             </div>
           </div>
@@ -170,7 +170,7 @@ export default function DoctorsManagementView({
             <div className="text-[11px] font-bold text-[#AABCAF]">
               الأقسام الأكاديمية
             </div>
-            <div className="font-['Outfit'] text-xl font-black text-[#F4F7F6]">
+            <div className="font-display text-xl font-black text-[#F4F7F6]">
               {representedDeptsCount}
             </div>
           </div>
@@ -299,7 +299,7 @@ export default function DoctorsManagementView({
                       {/* Contact Info */}
                       <td className="px-6 py-4">
                         <div className="space-y-1">
-                          <div className="flex items-center gap-1.5 font-['JetBrains_Mono'] text-[11px] text-[#AABCAF]">
+                          <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#AABCAF]">
                             <Mail className="h-3 w-3 text-[#7DA49F]" />
                             <a
                               href={`mailto:${doc.email}`}
@@ -309,7 +309,7 @@ export default function DoctorsManagementView({
                             </a>
                           </div>
                           <div
-                            className="flex items-center gap-1.5 font-['JetBrains_Mono'] text-[11px] text-[#7A8A9B]"
+                            className="flex items-center gap-1.5 font-mono text-[11px] text-[#7A8A9B]"
                             dir="ltr"
                           >
                             <Phone className="h-3 w-3 text-[#7DA49F]" />
@@ -426,7 +426,7 @@ export default function DoctorsManagementView({
                   )}
 
                   {/* Contact Info */}
-                  <div className="mt-4 space-y-1.5 border-t border-white/[0.06] pt-3 text-[11px] font-['JetBrains_Mono']">
+                  <div className="mt-4 space-y-1.5 border-t border-white/[0.06] pt-3 text-[11px] font-mono">
                     <div className="flex items-center gap-2 text-[#AABCAF]">
                       <Mail className="h-3 w-3 text-[#7DA49F]" />
                       <span className="truncate">{doc.email}</span>
@@ -553,7 +553,7 @@ export default function DoctorsManagementView({
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/15 text-red-400 border border-red-500/25">
               <Trash2 className="h-7 w-7" />
             </div>
-            <h2 className="font-['Outfit'] text-lg font-bold text-[#F4F7F6]">
+            <h2 className="font-display text-lg font-bold text-[#F4F7F6]">
               تأكيد حذف الدكتور
             </h2>
             <p className="mt-2 text-xs text-[#AABCAF] leading-relaxed">

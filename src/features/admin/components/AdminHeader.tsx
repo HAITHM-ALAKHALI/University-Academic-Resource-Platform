@@ -1,10 +1,13 @@
-import { Bell, LogOut } from "lucide-react";
+import { useEffect } from "react";
+import { Bell, LogOut, Menu, Moon, Sun } from "lucide-react";
 import type { AdminView } from "../../../types/app";
 import {
   adminNavItems,
   type AdminNotificationItem,
 } from "../../../constants/adminNav";
 import NotificationDropdown from "./NotificationDropdown";
+import { IconButton } from "../../../ui/IconButton";
+import { useTheme } from "../../../hooks/useTheme";
 
 export interface AdminHeaderProps {
   currentView: AdminView;
@@ -15,6 +18,7 @@ export interface AdminHeaderProps {
   onMarkAllRead: () => void;
   onSelectNotification: (id: number) => void;
   onLogout?: () => void;
+  onMenu?: () => void;
 }
 
 export function AdminHeader({
@@ -26,40 +30,87 @@ export function AdminHeader({
   onMarkAllRead,
   onSelectNotification,
   onLogout,
+  onMenu,
 }: AdminHeaderProps) {
-  const currentNav = adminNavItems.find((n) => n.id === currentView);
+  const { theme, toggleTheme } = useTheme();
+  const currentNav = adminNavItems.find((item) => item.id === currentView);
+
+  useEffect(() => {
+    if (!showNotifications) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onToggleNotifications();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showNotifications, onToggleNotifications]);
+
+  const themeLabel =
+    theme === "dark"
+      ? "التبديل إلى الوضع الفاتح"
+      : "التبديل إلى الوضع الداكن";
 
   return (
     <header
-      className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.06] bg-[#242D42]/85 px-8 py-4 backdrop-blur-md"
-      onClick={(e) => e.stopPropagation()}
+      className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8"
+      onClick={(event) => event.stopPropagation()}
     >
-      <div>
-        <div className="text-[11px] font-semibold text-[#AABCAF]">
-          دراستي / لوحة الإدارة
+      <div className="flex min-w-0 items-center gap-2">
+        {onMenu && (
+          <IconButton
+            label="فتح قائمة التنقل"
+            onClick={onMenu}
+            size="sm"
+            className="lg:hidden"
+          >
+            <Menu className="h-4 w-4" aria-hidden="true" />
+          </IconButton>
+        )}
+
+        <div className="min-w-0">
+          <p className="truncate font-mono text-base leading-tight text-ink-3">
+            دراستي / لوحة الإدارة
+          </p>
+          <h1 className="truncate font-display text-base font-semibold text-ink">
+            {currentNav?.label || "لوحة التحكم"}
+          </h1>
         </div>
-        <h1 className="font-['Outfit'] text-lg font-bold text-[#F4F7F6]">
-          {currentNav?.label || "لوحة التحكم"}
-        </h1>
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Notification Bell */}
+      <div className="flex shrink-0 items-center gap-1">
+        <IconButton label={themeLabel} onClick={toggleTheme} size="sm">
+          {theme === "dark" ? (
+            <Sun className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Moon className="h-4 w-4" aria-hidden="true" />
+          )}
+        </IconButton>
+
         <div className="relative">
-          <button
-            type="button"
+          <IconButton
+            label={
+              showNotifications
+                ? "إغلاق الإشعارات"
+                : `الإشعارات${unreadCount > 0 ? ` (${unreadCount})` : ""}`
+            }
             onClick={onToggleNotifications}
-            className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.07] bg-[#323D59] text-[#F4F7F6] transition-colors hover:border-white/20 hover:bg-[#3B4868] cursor-pointer"
+            aria-expanded={showNotifications}
+            aria-controls="admin-notifications"
+            size="sm"
+            className="relative"
           >
-            <Bell className="h-4 w-4" />
+            <Bell className="h-4 w-4" aria-hidden="true" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#899C9A] text-[9px] font-bold text-[#1D263B] shadow-sm shadow-[#899C9A]/50">
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-medium text-on-accent"
+              >
                 {unreadCount}
               </span>
             )}
-          </button>
+          </IconButton>
 
-          {/* Notification Popover */}
           {showNotifications && (
             <NotificationDropdown
               notifications={notifications}
@@ -70,17 +121,10 @@ export function AdminHeader({
           )}
         </div>
 
-        {/* Logout Button */}
         {onLogout && (
-          <button
-            type="button"
-            onClick={onLogout}
-            title="تسجيل الخروج"
-            className="flex items-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-300 transition-all duration-200 hover:bg-rose-500/20 hover:border-rose-500/40 cursor-pointer active:scale-95"
-          >
-            <LogOut className="h-4 w-4 text-rose-400" />
-            <span className="hidden sm:inline">تسجيل الخروج</span>
-          </button>
+          <IconButton label="تسجيل الخروج" onClick={onLogout} size="sm">
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </IconButton>
         )}
       </div>
     </header>

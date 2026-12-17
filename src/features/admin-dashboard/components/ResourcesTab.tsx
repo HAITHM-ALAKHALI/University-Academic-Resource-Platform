@@ -61,7 +61,7 @@ export function ResourcesTab({ tx, lang }: ResourcesTabProps) {
                 {r.name}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#A5B4BF]">
-                <span className="font-['JetBrains_Mono'] font-bold text-[#F8FAFC]">
+                <span className="font-mono font-bold text-[#F8FAFC]">
                   {r.code}
                 </span>
                 <span>•</span>
@@ -75,10 +75,10 @@ export function ResourcesTab({ tx, lang }: ResourcesTabProps) {
 
             <div className="flex shrink-0 items-center gap-4">
               <div className="hidden sm:flex flex-col items-end">
-                <span className="font-['JetBrains_Mono'] text-xs font-bold text-[#F8FAFC]">
+                <span className="font-mono text-xs font-bold text-[#F8FAFC]">
                   {r.size}
                 </span>
-                <span className="font-['JetBrains_Mono'] text-[11px] font-medium text-[#A5B4BF]">
+                <span className="font-mono text-[11px] font-medium text-[#A5B4BF]">
                   {r.date}
                 </span>
               </div>

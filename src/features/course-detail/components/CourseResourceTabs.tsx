@@ -1,8 +1,7 @@
 import type { Lang } from "../../../types/app";
 import { t } from "../../../data";
-
-export const tabKeys = ["lectures", "books", "assignments", "exams"] as const;
-export type TabKey = (typeof tabKeys)[number];
+import { cn } from "../../../ui/cn";
+import { tabKeys, type TabKey } from "./tabKeys";
 
 export interface CourseResourceTabsProps {
   activeTab: TabKey;
@@ -17,61 +16,39 @@ export function CourseResourceTabs({
   lang,
   tabCounts,
 }: CourseResourceTabsProps) {
-  const tx = t[lang];
+  const tx = t[lang] || t.ar;
 
   return (
     <div
-      style={{
-        display: "flex",
-        gap: 6,
-        borderBottom: "1px solid var(--border)",
-        marginBottom: 20,
-        overflowX: "auto",
-      }}
+      role="group"
+      aria-label={lang === "ar" ? "تصنيفات الموارد" : "Resource categories"}
+      className="mt-8 flex gap-6 overflow-x-auto border-b border-line"
     >
       {tabKeys.map((tab, idx) => {
         const isActive = activeTab === tab;
         const count = tabCounts[tab] || 0;
+
         return (
           <button
             key={tab}
+            type="button"
             onClick={() => onSelectTab(tab)}
-            style={{
-              padding: "10px 18px",
-              background: "none",
-              border: "none",
-              borderBottom: isActive
-                ? "2px solid var(--primary)"
-                : "2px solid transparent",
-              color: isActive
-                ? "var(--primary)"
-                : "var(--muted-foreground)",
-              fontSize: 14,
-              fontWeight: isActive ? 700 : 500,
-              cursor: "pointer",
-              transition: "all 0.15s",
-              whiteSpace: "nowrap",
-              display: "flex",
-              alignItems: "center",
-              gap: 7,
-              marginBottom: -1,
-            }}
+            aria-pressed={isActive}
+            className={cn(
+              "focus-ring -mb-px flex shrink-0 items-center gap-2 border-b-2 pb-3 pt-1 text-sm transition-colors",
+              isActive
+                ? "border-accent font-semibold text-ink"
+                : "border-transparent text-ink-2 hover:text-ink",
+            )}
           >
             <span>{tx.courseDetail.tabs[idx]}</span>
             <span
-              style={{
-                fontSize: 11,
-                padding: "1px 7px",
-                borderRadius: 99,
-                backgroundColor: isActive
-                  ? "var(--secondary)"
-                  : "var(--muted)",
-                color: isActive
-                  ? "var(--primary)"
-                  : "var(--muted-foreground)",
-                fontFamily: "JetBrains Mono, monospace",
-                fontWeight: 600,
-              }}
+              className={cn(
+                "rounded-control border px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
+                isActive
+                  ? "border-line bg-accent-tint text-accent"
+                  : "border-line text-ink-3",
+              )}
             >
               {count}
             </span>

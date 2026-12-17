@@ -298,7 +298,7 @@ export function ResourceItemList({
                   {p.tech.map((t) => (
                     <span
                       key={t}
-                      className="rounded bg-[#242D42] px-2 py-0.5 font-['JetBrains_Mono'] text-[10px] font-bold text-[#A5B4BF] border border-white/[0.06]"
+                      className="rounded bg-[#242D42] px-2 py-0.5 font-mono text-[10px] font-bold text-[#A5B4BF] border border-white/[0.06]"
                     >
                       {t}
                     </span>

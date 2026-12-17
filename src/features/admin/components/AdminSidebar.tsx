@@ -21,6 +21,10 @@ import {
   adminNavSections,
   type AdminNavIconName,
 } from "../../../constants/adminNav";
+import { Badge } from "../../../ui/Badge";
+import { Button } from "../../../ui/Button";
+import { IconButton } from "../../../ui/IconButton";
+import { cn } from "../../../ui/cn";
 
 const navIcons: Record<AdminNavIconName, ReactNode> = {
   LayoutDashboard: <LayoutDashboard className="h-4 w-4 shrink-0" />,
@@ -56,142 +60,174 @@ export function AdminSidebar({
   onToggleCollapse,
 }: AdminSidebarProps) {
   return (
-    <aside
-      className={`fixed top-0 right-0 z-40 flex h-screen flex-col border-l border-white/[0.06] bg-[#242D42]/95 shadow-2xl backdrop-blur-2xl transition-all duration-300 ease-in-out ${
-        collapsed ? "w-20" : "w-64"
-      }`}
-    >
-      {/* ─── Brand & Header with Collapse Toggle ─── */}
-      <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-4">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-[#323D59] via-[#242D42] to-[#3B4868] text-[#F4F7F6] shadow-md border border-white/[0.07]">
-            <GraduationCap className="h-6 w-6 text-[#7DA49F]" />
-          </div>
+    <aside className="flex h-full min-h-0 flex-col border-e border-line bg-surface">
+      {/* Brand */}
+      <div
+        className={cn(
+          "flex items-center gap-2.5 border-b border-line py-4",
+          collapsed ? "justify-center px-2" : "justify-between px-4",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center border border-ink bg-ink text-canvas"
+          >
+            <GraduationCap className="h-[18px] w-[18px]" />
+          </span>
           {!collapsed && (
-            <div className="transition-opacity duration-200">
-              <div className="font-['Outfit'] text-base font-extrabold tracking-tight text-[#F4F7F6]">
+            <span className="min-w-0 leading-none">
+              <span className="block font-display text-base font-semibold text-ink">
                 دراستي
-              </div>
-              <div className="text-[11px] font-semibold text-[#899C9A]">
+              </span>
+              <span className="mt-1 block truncate text-base text-ink-3">
                 لوحة الإدارة
-              </div>
-            </div>
+              </span>
+            </span>
           )}
         </div>
 
-        {onToggleCollapse && (
-          <button
-            type="button"
+        {onToggleCollapse && !collapsed && (
+          <IconButton
+            label="طي القائمة"
             onClick={onToggleCollapse}
-            title={collapsed ? "توسيع القائمة" : "طي القائمة"}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-[#323D59] text-slate-400 hover:bg-[#3B4868] hover:text-[#F4F7F6] transition-colors cursor-pointer"
+            size="sm"
+            className="shrink-0"
           >
-            {collapsed ? (
-              <ChevronLeft className="h-4 w-4" />
-            ) : (
-              <ChevronRight className="h-4 w-4" />
-            )}
-          </button>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </IconButton>
         )}
       </div>
 
-      {/* ─── Grouped Navigation Sections ─── */}
-      <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4 scrollbar-thin scrollbar-thumb-slate-700">
-        {adminNavSections.map((section) => (
-          <div key={section.id} className="space-y-1">
-            {/* Section Header */}
-            {!collapsed ? (
-              <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-3 py-1 text-right select-none">
-                {section.title}
-              </div>
-            ) : (
-              <div className="my-1 border-t border-white/[0.06]" />
-            )}
+      {collapsed && onToggleCollapse && (
+        <div className="border-b border-line p-2">
+          <IconButton
+            label="توسيع القائمة"
+            onClick={onToggleCollapse}
+            size="sm"
+            className="mx-auto"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </IconButton>
+        </div>
+      )}
 
-            {/* Section Items */}
-            {section.items.map((item) => {
-              const isActive = currentView === item.id;
-              const badgeCount =
-                item.id === "doctors" && doctorsCount > 0
-                  ? doctorsCount
-                  : item.badge;
+      {/* Navigation */}
+      <nav
+        aria-label="التنقل في لوحة الإدارة"
+        className="min-h-0 flex-1 overflow-y-auto px-2 py-4"
+      >
+        <div className="space-y-5">
+          {adminNavSections.map((section, sectionIndex) => (
+            <section key={section.id} aria-labelledby={`admin-nav-${section.id}`}>
+              {!collapsed ? (
+                <div className="mb-1.5 flex items-baseline gap-2 px-2">
+                  <span className="font-mono text-[11px] text-accent">
+                    {String(sectionIndex + 1).padStart(2, "0")}
+                  </span>
+                  <h2
+                    id={`admin-nav-${section.id}`}
+                    className="text-base font-medium text-ink-3"
+                  >
+                    {section.title}
+                  </h2>
+                </div>
+              ) : (
+                <div className="mx-auto mb-2 h-px w-8 bg-line" aria-hidden="true" />
+              )}
 
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelectView(item.id)}
-                  title={collapsed ? item.label : undefined}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold transition-all duration-150 cursor-pointer ${
-                    collapsed ? "justify-center" : "justify-between"
-                  } ${
-                    isActive
-                      ? "bg-slate-700/60 text-[#7DA49F] font-bold shadow-md border-r-2 border-[#7DA49F]"
-                      : "text-[#AABCAF] hover:bg-[#323D59] hover:text-[#F4F7F6]"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={
-                        isActive ? "text-[#7DA49F]" : "text-[#8E9CA8]"
-                      }
-                    >
-                      {navIcons[item.iconName] || (
-                        <LayoutDashboard className="h-4 w-4" />
-                      )}
-                    </span>
-                    {!collapsed && (
-                      <span className="truncate">{item.label}</span>
-                    )}
-                  </div>
+              <ul className="space-y-0.5">
+                {section.items.map((item) => {
+                  const isActive = currentView === item.id;
+                  const badgeCount =
+                    item.id === "doctors" && doctorsCount > 0
+                      ? doctorsCount
+                      : item.badge;
 
-                  {!collapsed && badgeCount && badgeCount > 0 ? (
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        isActive
-                          ? "bg-[#7DA49F] text-[#1D263B]"
-                          : "bg-[#323D59] text-[#AABCAF] border border-white/[0.07]"
-                      }`}
-                    >
-                      {badgeCount}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        ))}
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectView(item.id)}
+                        title={collapsed ? item.label : undefined}
+                        aria-current={isActive ? "page" : undefined}
+                        className={cn(
+                          "focus-ring flex min-h-11 w-full items-center gap-3 rounded-control border-s-2 px-3 text-start text-base transition-colors",
+                          collapsed && "justify-center px-0",
+                          isActive
+                            ? "border-accent bg-accent-tint font-medium text-accent"
+                            : "border-transparent text-ink-2 hover:bg-surface-2 hover:text-ink",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "shrink-0",
+                            isActive ? "text-accent" : "text-ink-3",
+                          )}
+                          aria-hidden="true"
+                        >
+                          {navIcons[item.iconName]}
+                        </span>
+                        {!collapsed && (
+                          <>
+                            <span className="min-w-0 flex-1 truncate">
+                              {item.label}
+                            </span>
+                            {badgeCount && badgeCount > 0 ? (
+                              <Badge
+                                size="sm"
+                                variant={isActive ? "accent" : "neutral"}
+                                className="shrink-0 tabular-nums"
+                              >
+                                {badgeCount}
+                              </Badge>
+                            ) : null}
+                          </>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       </nav>
 
-      {/* ─── Footer Actions (Switch Student & Logout) ─── */}
+      {/* Footer actions */}
       {(onSwitchStudent || onLogout) && (
-        <div className="border-t border-white/[0.06] p-3 space-y-2">
+        <div className="space-y-2 border-t border-line p-3">
           {onSwitchStudent && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={onSwitchStudent}
-              title="العودة لواجهة الطالب"
-              className={`flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.07] bg-[#323D59] py-2.5 text-xs font-bold text-[#F4F7F6] transition-all duration-200 hover:bg-[#3B4868] hover:border-white/20 cursor-pointer ${
-                collapsed ? "px-2" : "px-4"
-              }`}
+              aria-label="العودة لواجهة الطالب"
+              className={cn("w-full", collapsed ? "px-0" : "justify-start")}
+              leftIcon={
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              }
             >
-              <ArrowRight className="h-4 w-4 text-[#7DA49F] shrink-0" />
-              {!collapsed && <span>العودة لواجهة الطالب</span>}
-            </button>
+              {!collapsed && "العودة لواجهة الطالب"}
+            </Button>
           )}
 
           {onLogout && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={onLogout}
-              title="تسجيل الخروج"
-              className={`flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 py-2.5 text-xs font-bold text-rose-300 transition-all duration-200 hover:bg-rose-500/20 hover:border-rose-500/40 cursor-pointer active:scale-95 ${
-                collapsed ? "px-2" : "px-4"
-              }`}
+              aria-label="تسجيل الخروج"
+              className={cn(
+                "w-full text-error hover:bg-error-tint hover:text-error",
+                collapsed ? "px-0" : "justify-start",
+              )}
+              leftIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
             >
-              <LogOut className="h-4 w-4 text-rose-400 shrink-0" />
-              {!collapsed && <span>تسجيل الخروج</span>}
-            </button>
+              {!collapsed && "تسجيل الخروج"}
+            </Button>
           )}
         </div>
       )}

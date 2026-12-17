@@ -68,7 +68,7 @@ function StatCard({
       </div>
 
       <div className="mt-4">
-        <div className="font-['Outfit'] text-2xl font-black tracking-tight text-[#F8FAFC] sm:text-3xl">
+        <div className="font-display text-2xl font-black tracking-tight text-[#F8FAFC] sm:text-3xl">
           {value}
         </div>
         <div className="mt-1 text-xs font-semibold text-[#A5B4BF]">
@@ -118,7 +118,7 @@ export function OverviewTab({ tx, lang }: OverviewTabProps) {
 
         {/* Quick Actions */}
         <div className="rounded-2xl border border-white/[0.07] bg-[#323D59] p-6 shadow-lg">
-          <h3 className="font-['Outfit'] text-base font-bold text-[#F8FAFC]">
+          <h3 className="font-display text-base font-bold text-[#F8FAFC]">
             {tx.admin.quickActions}
           </h3>
           <p className="mt-0.5 text-xs font-medium text-[#A5B4BF]">
@@ -169,7 +169,7 @@ export function OverviewTab({ tx, lang }: OverviewTabProps) {
         <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#323D59] shadow-lg">
           <div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
             <div>
-              <h3 className="font-['Outfit'] text-base font-bold text-[#F8FAFC]">
+              <h3 className="font-display text-base font-bold text-[#F8FAFC]">
                 {tx.admin.manageFiles}
               </h3>
               <p className="text-xs font-semibold text-[#A5B4BF]">
@@ -178,7 +178,7 @@ export function OverviewTab({ tx, lang }: OverviewTabProps) {
                   : "Latest files uploaded across courses"}
               </p>
             </div>
-            <span className="font-['JetBrains_Mono'] rounded-md bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-[#A5B4BF] border border-white/[0.06]">
+            <span className="font-mono rounded-md bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-[#A5B4BF] border border-white/[0.06]">
               {lang === "ar" ? "آخر 5 ملفات" : "Last 5 files"}
             </span>
           </div>
@@ -203,7 +203,7 @@ export function OverviewTab({ tx, lang }: OverviewTabProps) {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="font-['JetBrains_Mono'] text-xs font-semibold text-[#A5B4BF]">
+                    <span className="font-mono text-xs font-semibold text-[#A5B4BF]">
                       {f.size}
                     </span>
                     <button
@@ -224,7 +224,7 @@ export function OverviewTab({ tx, lang }: OverviewTabProps) {
       <div className="rounded-2xl border border-white/[0.07] bg-[#323D59] shadow-lg">
         <div className="border-b border-white/[0.06] px-6 py-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-['Outfit'] text-base font-bold text-[#F8FAFC]">
+            <h3 className="font-display text-base font-bold text-[#F8FAFC]">
               {tx.admin.recentActivity}
             </h3>
             <span className="flex items-center gap-1 text-[11px] font-bold text-[#7DA49F]">
@@ -253,7 +253,7 @@ export function OverviewTab({ tx, lang }: OverviewTabProps) {
                     <span className="truncate text-xs font-bold text-[#F8FAFC]">
                       {item.user}
                     </span>
-                    <span className="font-['JetBrains_Mono'] shrink-0 text-[10px] font-medium text-[#A5B4BF]">
+                    <span className="font-mono shrink-0 text-[10px] font-medium text-[#A5B4BF]">
                       {lang === "ar" ? item.timeAr : item.time}
                     </span>
                   </div>

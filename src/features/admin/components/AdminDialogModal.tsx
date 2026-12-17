@@ -96,7 +96,7 @@ export function AdminDialogModal({
       <div className="w-full max-w-lg rounded-2xl border border-white/[0.07] bg-[#323D59] p-6 shadow-2xl backdrop-blur-2xl">
         <div className="mb-6 flex items-center justify-between border-b border-white/[0.06] pb-4">
           <div>
-            <h2 className="font-['Outfit'] text-lg font-bold text-[#F4F7F6]">
+            <h2 className="font-display text-lg font-bold text-[#F4F7F6]">
               {type === "add" ? `إضافة ${label} جديد` : `تعديل ${label}`}
             </h2>
             <p className="text-xs text-[#AABCAF]">

@@ -52,7 +52,7 @@ export default function Sidebar({ nav, navigate, collapsed, onToggle, onSwitchAd
               border: '1px solid rgba(255, 255, 255, 0.07)',
             }}>🎓</div>
             <div>
-              <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 16, color: '#F4F7F6', letterSpacing: '-0.02em' }}>دراستي</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: '#F4F7F6', letterSpacing: '-0.02em' }}>دراستي</div>
               <div style={{ fontSize: 10, color: '#899C9A', fontWeight: 600 }}>بوابة الموارد الأكاديمية</div>
             </div>
           </div>

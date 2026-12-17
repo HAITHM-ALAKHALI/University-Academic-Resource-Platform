@@ -97,7 +97,7 @@ export default function AssignCourseModal({
               <Link className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-['Outfit'] text-lg font-bold text-[#F4F7F6]">
+              <h2 className="font-display text-lg font-bold text-[#F4F7F6]">
                 ربط الدكتور بمادة دراسية
               </h2>
               <div className="flex items-center gap-2 mt-0.5">

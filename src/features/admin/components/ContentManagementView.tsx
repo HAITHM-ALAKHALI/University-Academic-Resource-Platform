@@ -1,28 +1,17 @@
 import { useState, useMemo } from "react";
 import {
-  FolderTree,
-  GraduationCap,
-  Calendar,
-  BookOpen,
-  Users,
   Plus,
-  Search,
   FileText,
   Video,
   Download,
   Eye,
   Edit3,
   Trash2,
-  CheckCircle2,
-  Clock,
-  XCircle,
   RotateCcw,
   ExternalLink,
-  X,
   FileCode,
   FileCheck,
   Upload,
-  Loader2,
 } from "lucide-react";
 import { useContentHierarchy } from "../../../hooks/useContentHierarchy";
 import { useLevels } from "../../../hooks/useLevels";
@@ -36,6 +25,22 @@ import type {
   DepartmentEntity,
   ContentTypeEntity,
 } from "../../../types/content";
+import { Badge } from "../../../ui/Badge";
+import { Button } from "../../../ui/Button";
+import { Alert } from "../../../ui/Alert";
+import { ConfirmDialog } from "../../../ui/ConfirmDialog";
+import { Dialog } from "../../../ui/Dialog";
+import { EmptyState } from "../../../ui/EmptyState";
+import { Field } from "../../../ui/Field";
+import { IconButton } from "../../../ui/IconButton";
+import { Input } from "../../../ui/Input";
+import { PageHeader } from "../../../ui/PageHeader";
+import { SearchInput } from "../../../ui/SearchInput";
+import { Select } from "../../../ui/Select";
+import { Spinner } from "../../../ui/Spinner";
+import { Table } from "../../../ui/Table";
+import { Textarea } from "../../../ui/Textarea";
+import { cn } from "../../../ui/cn";
 
 export default function ContentManagementView() {
   const {
@@ -102,34 +107,10 @@ export default function ContentManagementView() {
     });
   }, [displayedContents, searchTerm, filterType, filterStatus]);
 
-  const getStatusBadge = (status: ContentStatus) => {
-    switch (status) {
-      case "approved":
-        return {
-          label: "معتمد",
-          icon: <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />,
-          classes:
-            "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30",
-        };
-      case "pending":
-        return {
-          label: "قيد المراجعة",
-          icon: <Clock className="h-3.5 w-3.5 text-amber-400" />,
-          classes: "bg-amber-500/10 text-amber-300 border border-amber-500/30",
-        };
-      case "rejected":
-        return {
-          label: "مرفوض",
-          icon: <XCircle className="h-3.5 w-3.5 text-rose-400" />,
-          classes: "bg-rose-500/10 text-rose-300 border border-rose-500/30",
-        };
-      default:
-        return {
-          label: "غير محدد",
-          icon: null,
-          classes: "bg-slate-500/10 text-slate-300 border border-slate-500/30",
-        };
-    }
+  const statusTone: Record<ContentStatus, string> = {
+    approved: "border-success/40 bg-success-tint text-success",
+    pending: "border-warning/40 bg-warning-tint text-warning",
+    rejected: "border-error/40 bg-error-tint text-error",
   };
 
   const handleDeleteConfirm = async () => {
@@ -141,40 +122,36 @@ export default function ContentManagementView() {
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
-      {/* ─── Top Header & Title ─── */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/[0.07] pb-5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-[#323D59] to-[#7DA49F] text-[#F8FAFC] shadow-md border border-[#7DA49F]/30">
-            <FileText className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-[#F8FAFC]">
-              إدارة المحتوى والملفات الأكاديمية
-            </h1>
-            <p className="text-xs sm:text-sm text-[#A5B4BF]">
-              تصفح كافة الموارد مع إمكانية التصفية الهرمية الاختيارية
-            </p>
-          </div>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="إدارة المحتوى"
+        title="المحتوى والملفات الأكاديمية"
+        description="تصفح الموارد التعليمية وصفِّها هرمياً، ثم راجع حالتها أو عدّلها."
+        actions={
+          <Button
+            type="button"
+            onClick={() => setIsUploadModalOpen(true)}
+            leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+          >
+            إضافة محتوى جديد
+          </Button>
+        }
+      />
 
-        {/* زر الإضافة متاح دائماً بدون قيود */}
-        <button
-          type="button"
-          onClick={() => setIsUploadModalOpen(true)}
-          className="flex items-center gap-2 rounded-xl bg-[#7DA49F] px-4 py-2.5 text-sm font-bold text-[#1E2638] shadow-md shadow-[#7DA49F]/20 transition-all hover:bg-[#9DBFB8] hover:scale-[1.02] active:scale-95 cursor-pointer border-0"
-        >
-          <Plus className="h-4 w-4" />
-          <span>إضافة محتوى جديد</span>
-        </button>
-      </div>
-
-      {/* ─── 1. شريط الفلاتر الهرمية الاختيارية ─── */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#2A344D]/90 p-5 shadow-xl backdrop-blur-md">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#7DA49F] uppercase tracking-wider">
-            <span className="flex h-2 w-2 rounded-full bg-[#7DA49F] animate-pulse" />
-            <span>فلترة اختيارية للمحتوى (Cascading Filters)</span>
+      {/* Optional cascading filters */}
+      <section
+        aria-labelledby="content-filters-title"
+        className="border border-line bg-surface"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <div className="flex items-baseline gap-2">
+            <span className="font-mono text-[11px] text-accent">01–05</span>
+            <h2
+              id="content-filters-title"
+              className="font-display text-lg font-semibold text-ink"
+            >
+              تصفية المحتوى حسب الوجهة الأكاديمية
+            </h2>
           </div>
 
           {(selectedDepartmentId ||
@@ -182,373 +159,413 @@ export default function ContentManagementView() {
             selectedSemesterId ||
             selectedOfferingId ||
             selectedCourseDoctorId) && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={resetAll}
-              className="flex items-center gap-1.5 text-xs text-[#A5B4BF] hover:text-[#F8FAFC] transition-colors bg-transparent border-0 cursor-pointer"
+              leftIcon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>إعادة ضبط الفلاتر</span>
-            </button>
+              إعادة ضبط الفلاتر
+            </Button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          {/* Tier 1: Department */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-bold text-[#A5B4BF] flex items-center gap-1">
-              <FolderTree className="h-3.5 w-3.5 text-[#7DA49F]" />
-              <span>1. القسم</span>
-            </label>
-            <select
+        <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Field label="القسم" htmlFor="content-filter-department">
+            <Select
+              id="content-filter-department"
               value={selectedDepartmentId}
-              onChange={(e) =>
-                setDepartmentId(e.target.value ? Number(e.target.value) : "")
+              onChange={(event) =>
+                setDepartmentId(
+                  event.target.value ? Number(event.target.value) : "",
+                )
               }
-              className="w-full rounded-xl border border-white/[0.1] bg-[#1E2638] px-3 py-2 text-xs font-semibold text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none transition-colors cursor-pointer"
             >
-              <option value="">كافة الأقسام...</option>
-              {departments.map((dept) => (
-                <option key={dept.department_id} value={dept.department_id}>
-                  {dept.name} ({dept.code})
+              <option value="">كافة الأقسام…</option>
+              {departments.map((department) => (
+                <option
+                  key={department.department_id}
+                  value={department.department_id}
+                >
+                  {department.name} ({department.code})
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          {/* Tier 2: Level */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-bold text-[#A5B4BF] flex items-center gap-1">
-              <GraduationCap className="h-3.5 w-3.5 text-[#7DA49F]" />
-              <span>2. المستوى</span>
-            </label>
-            <select
+          <Field label="المستوى" htmlFor="content-filter-level">
+            <Select
+              id="content-filter-level"
               value={selectedLevelId}
-              onChange={(e) =>
-                setLevelId(e.target.value ? Number(e.target.value) : "")
-              }
               disabled={!selectedDepartmentId}
-              className={`w-full rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                !selectedDepartmentId
-                  ? "border-white/[0.05] bg-[#1E2638]/50 text-slate-500 cursor-not-allowed"
-                  : "border-white/[0.1] bg-[#1E2638] text-[#F8FAFC] focus:border-[#7DA49F] cursor-pointer"
-              }`}
+              onChange={(event) =>
+                setLevelId(event.target.value ? Number(event.target.value) : "")
+              }
             >
-              <option value="">كافة المستويات...</option>
-              {filteredLevels.map((lvl) => (
-                <option key={lvl.level_id} value={lvl.level_id}>
-                  {lvl.name} (مستوى {lvl.level_number})
+              <option value="">
+                {!selectedDepartmentId
+                  ? "اختر القسم أولاً"
+                  : "كافة المستويات…"}
+              </option>
+              {filteredLevels.map((level) => (
+                <option key={level.level_id} value={level.level_id}>
+                  {level.name} (مستوى {level.level_number})
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          {/* Tier 3: Semester */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-bold text-[#A5B4BF] flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5 text-[#7DA49F]" />
-              <span>3. الترم</span>
-            </label>
-            <select
+          <Field label="الترم" htmlFor="content-filter-semester">
+            <Select
+              id="content-filter-semester"
               value={selectedSemesterId}
-              onChange={(e) =>
-                setSemesterId(e.target.value ? Number(e.target.value) : "")
-              }
               disabled={!selectedLevelId}
-              className={`w-full rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                !selectedLevelId
-                  ? "border-white/[0.05] bg-[#1E2638]/50 text-slate-500 cursor-not-allowed"
-                  : "border-white/[0.1] bg-[#1E2638] text-[#F8FAFC] focus:border-[#7DA49F] cursor-pointer"
-              }`}
+              onChange={(event) =>
+                setSemesterId(
+                  event.target.value ? Number(event.target.value) : "",
+                )
+              }
             >
-              <option value="">كافة الترمات...</option>
-              {filteredSemesters.map((sem) => (
-                <option key={sem.semester_id} value={sem.semester_id}>
-                  {sem.name}
+              <option value="">
+                {!selectedLevelId ? "اختر المستوى أولاً" : "كافة الترمات…"}
+              </option>
+              {filteredSemesters.map((semester) => (
+                <option key={semester.semester_id} value={semester.semester_id}>
+                  {semester.name}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          {/* Tier 4: Offering */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-bold text-[#A5B4BF] flex items-center gap-1">
-              <BookOpen className="h-3.5 w-3.5 text-[#7DA49F]" />
-              <span>4. المقرر</span>
-            </label>
-            <select
+          <Field label="المقرر" htmlFor="content-filter-offering">
+            <Select
+              id="content-filter-offering"
               value={selectedOfferingId}
-              onChange={(e) =>
-                setOfferingId(e.target.value ? Number(e.target.value) : "")
-              }
               disabled={!selectedSemesterId}
-              className={`w-full rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                !selectedSemesterId
-                  ? "border-white/[0.05] bg-[#1E2638]/50 text-slate-500 cursor-not-allowed"
-                  : "border-white/[0.1] bg-[#1E2638] text-[#F8FAFC] focus:border-[#7DA49F] cursor-pointer"
-              }`}
+              onChange={(event) =>
+                setOfferingId(
+                  event.target.value ? Number(event.target.value) : "",
+                )
+              }
             >
-              <option value="">كافة المواد...</option>
+              <option value="">
+                {!selectedSemesterId ? "اختر الترم أولاً" : "كافة المواد…"}
+              </option>
               {filteredOfferings.map((offering) => (
                 <option key={offering.offering_id} value={offering.offering_id}>
-                  {offering.course_name ||
-                    `مقرر #${offering.offering_id}`}
+                  {offering.course_name || `مقرر #${offering.offering_id}`}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          {/* Tier 5: Doctor */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-bold text-[#A5B4BF] flex items-center gap-1">
-              <Users className="h-3.5 w-3.5 text-[#7DA49F]" />
-              <span>5. الدكتور</span>
-            </label>
-            <select
+          <Field label="الدكتور" htmlFor="content-filter-doctor">
+            <Select
+              id="content-filter-doctor"
               value={selectedCourseDoctorId}
-              onChange={(e) =>
-                setCourseDoctorId(e.target.value ? Number(e.target.value) : "")
-              }
               disabled={!selectedOfferingId}
-              className={`w-full rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                !selectedOfferingId
-                  ? "border-white/[0.05] bg-[#1E2638]/50 text-slate-500 cursor-not-allowed"
-                  : "border-white/[0.1] bg-[#1E2638] text-[#F8FAFC] focus:border-[#7DA49F] cursor-pointer"
-              }`}
+              onChange={(event) =>
+                setCourseDoctorId(
+                  event.target.value ? Number(event.target.value) : "",
+                )
+              }
             >
-              <option value="">كافة الدكاترة...</option>
-              {filteredCourseDoctors.map((cd) => (
-                <option key={cd.course_doctor_id} value={cd.course_doctor_id}>
-                  {cd.doctor?.full_name ||
-                    cd.doctor_name ||
-                    `دكتور #${cd.course_doctor_id}`}
+              <option value="">
+                {!selectedOfferingId ? "اختر المقرر أولاً" : "كافة الدكاترة…"}
+              </option>
+              {filteredCourseDoctors.map((courseDoctor) => (
+                <option
+                  key={courseDoctor.course_doctor_id}
+                  value={courseDoctor.course_doctor_id}
+                >
+                  {courseDoctor.doctor?.full_name ||
+                    courseDoctor.doctor_name ||
+                    `دكتور #${courseDoctor.course_doctor_id}`}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
         </div>
+      </section>
+
+      {/* Search and status/type filters */}
+      <div className="grid gap-3 border-y border-line py-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
+        <SearchInput
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="ابحث في عناوين المحتوى أو وصفه…"
+        />
+        <Select
+          aria-label="تصفية حسب نوع المحتوى"
+          value={filterType}
+          onChange={(event) =>
+            setFilterType(
+              event.target.value === "all" ? "all" : Number(event.target.value),
+            )
+          }
+        >
+          <option value="all">كافة الأنواع</option>
+          {contentTypes.map((type) => (
+            <option key={type.content_type_id} value={type.content_type_id}>
+              {type.name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="تصفية حسب الحالة"
+          value={filterStatus}
+          onChange={(event) =>
+            setFilterStatus(event.target.value as ContentStatus | "all")
+          }
+        >
+          <option value="all">كافة الحالات</option>
+          <option value="approved">معتمد</option>
+          <option value="pending">قيد المراجعة</option>
+          <option value="rejected">مرفوض</option>
+        </Select>
       </div>
 
-      {/* ─── 2. جدول المحتوى وعناصر البحث ─── */}
-      <div className="space-y-4">
-        {/* فلاتر إضافية */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#2A344D] p-3 shadow-md">
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute right-3 top-2.5 h-4 w-4 text-[#A5B4BF]" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="ابحث في عناوين المحتوى..."
-              className="w-full rounded-xl border border-white/[0.08] bg-[#1E2638] py-2 pr-9 pl-3 text-xs font-semibold text-[#F8FAFC] placeholder-slate-400 focus:border-[#7DA49F] focus:outline-none"
+      {/* Content table / mobile records */}
+      {loading ? (
+        <div className="border border-line bg-surface">
+          <Spinner label="جارٍ تحميل المحتوى…" />
+        </div>
+      ) : filteredList.length === 0 ? (
+        <EmptyState
+          icon={<FileCheck className="h-6 w-6" aria-hidden="true" />}
+          title="لا توجد ملفات أو محتويات مطابقة"
+          description="غيّر الفلاتر أو أضف محتوى جديداً للبدء."
+        />
+      ) : (
+        <>
+          <div className="hidden lg:block">
+            <Table
+              caption="المحتوى الأكاديمي"
+              columns={[
+                { key: "title", header: "العنوان والتفاصيل" },
+                { key: "type", header: "النوع" },
+                { key: "source", header: "المصدر" },
+                { key: "status", header: "الحالة" },
+                {
+                  key: "downloads",
+                  header: "التحميلات",
+                  align: "end" as const,
+                },
+                {
+                  key: "actions",
+                  header: "الإجراءات",
+                  align: "end" as const,
+                },
+              ]}
+              rows={filteredList.map((item) => {
+                const typeName = contentTypes.find(
+                  (type) => type.content_type_id === item.content_type_id,
+                )?.name;
+
+                return [
+                  <div className="min-w-0">
+                    <p className="max-w-[22rem] truncate text-base font-medium text-ink">
+                      {item.title}
+                    </p>
+                    {item.description && (
+                      <p className="mt-0.5 max-w-[22rem] truncate text-base text-ink-2">
+                        {item.description}
+                      </p>
+                    )}
+                    <p className="mt-1 font-mono text-xs text-ink-3">
+                      {item.uploaded_by_name || "—"} ·{" "}
+                      <span dir="ltr">
+                        {item.created_at ? item.created_at.split(" ")[0] : "—"}
+                      </span>
+                    </p>
+                  </div>,
+
+                  <Badge variant="info">{typeName || "مورد"}</Badge>,
+
+                  <div className="flex items-center gap-1.5">
+                    {item.source_type === "video" ? (
+                      <>
+                        <Video
+                          className="h-4 w-4 text-accent"
+                          aria-hidden="true"
+                        />
+                        <span className="text-base text-ink-2">فيديو</span>
+                      </>
+                    ) : (
+                      <>
+                        <FileCode
+                          className="h-4 w-4 text-accent"
+                          aria-hidden="true"
+                        />
+                        <span dir="ltr" className="font-mono text-xs text-ink-2">
+                          {item.file_extension || "FILE"}
+                          {item.file_size_formatted
+                            ? ` · ${item.file_size_formatted}`
+                            : ""}
+                        </span>
+                      </>
+                    )}
+                  </div>,
+
+                  <Select
+                    aria-label={`حالة ${item.title}`}
+                    value={item.status}
+                    onChange={(event) =>
+                      updateContentStatus(
+                        item.content_id,
+                        event.target.value as ContentStatus,
+                      )
+                    }
+                    className={cn(
+                      "h-10 w-40 text-base",
+                      statusTone[item.status],
+                    )}
+                  >
+                    <option value="approved">معتمد</option>
+                    <option value="pending">قيد المراجعة</option>
+                    <option value="rejected">مرفوض</option>
+                  </Select>,
+
+                  <span className="font-mono text-base tabular-nums text-ink">
+                    {item.download_count}
+                  </span>,
+
+                  <div className="flex items-center justify-end gap-1">
+                    <IconButton
+                      label="معاينة"
+                      size="sm"
+                      onClick={() => setPreviewContent(item)}
+                    >
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      label="تعديل"
+                      size="sm"
+                      onClick={() => setEditingContent(item)}
+                    >
+                      <Edit3 className="h-4 w-4" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      label="حذف"
+                      size="sm"
+                      className="text-error hover:bg-error-tint hover:text-error"
+                      onClick={() => setDeleteCandidate(item)}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </IconButton>
+                  </div>,
+                ];
+              })}
+              getRowKey={(_, index) =>
+                filteredList[index]?.content_id ?? index
+              }
             />
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto">
-            <select
-              value={filterType}
-              onChange={(e) =>
-                setFilterType(
-                  e.target.value === "all" ? "all" : Number(e.target.value),
-                )
-              }
-              className="rounded-xl border border-white/[0.08] bg-[#1E2638] px-3 py-2 text-xs font-semibold text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none cursor-pointer"
-            >
-              <option value="all">كافة الأنواع</option>
-              {contentTypes.map((t) => (
-                <option key={t.content_type_id} value={t.content_type_id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+          <ul className="divide-y divide-line border-y border-line lg:hidden">
+            {filteredList.map((item) => {
+              const typeName = contentTypes.find(
+                (type) => type.content_type_id === item.content_type_id,
+              )?.name;
 
-            <select
-              value={filterStatus}
-              onChange={(e) =>
-                setFilterStatus(e.target.value as ContentStatus | "all")
-              }
-              className="rounded-xl border border-white/[0.08] bg-[#1E2638] px-3 py-2 text-xs font-semibold text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none cursor-pointer"
-            >
-              <option value="all">كافة الحالات</option>
-              <option value="approved">معتمد</option>
-              <option value="pending">قيد المراجعة</option>
-              <option value="rejected">مرفوض</option>
-            </select>
-          </div>
-        </div>
+              return (
+                <li key={item.content_id} className="py-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs text-ink-3">
+                        #{item.content_id}
+                      </p>
+                      <h3 className="mt-1 text-base font-medium text-ink">
+                        {item.title}
+                      </h3>
+                    </div>
+                    <Badge variant="info">{typeName || "مورد"}</Badge>
+                  </div>
 
-        {/* الجدول الفعلي */}
-        {loading ? (
-          <div className="flex min-h-[250px] items-center justify-center rounded-2xl border border-white/[0.07] bg-[#2A344D]/50">
-            <Loader2 className="h-8 w-8 animate-spin text-[#7DA49F]" />
-          </div>
-        ) : filteredList.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.07] bg-[#2A344D]/50 p-12 text-center">
-            <FileCheck className="mx-auto h-12 w-12 text-slate-500 mb-3" />
-            <h4 className="text-base font-bold text-[#F8FAFC] mb-1">
-              لا توجد ملفات أو محتويات مطابقة
-            </h4>
-            <p className="text-xs text-[#A5B4BF]">
-              انقر على "إضافة محتوى جديد" لرفع أول مورد.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#2A344D] shadow-xl">
-            <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
-                <thead className="border-b border-white/[0.08] bg-[#1E2638]/80 text-[#A5B4BF] uppercase">
-                  <tr>
-                    <th className="px-5 py-3.5 font-bold">العنوان والوصف</th>
-                    <th className="px-4 py-3.5 font-bold">النوع</th>
-                    <th className="px-4 py-3.5 font-bold">المصدر / الصيغة</th>
-                    <th className="px-4 py-3.5 font-bold">المشرف / الرفع</th>
-                    <th className="px-4 py-3.5 font-bold">الحالة</th>
-                    <th className="px-4 py-3.5 font-bold text-center">
-                      التحميلات
-                    </th>
-                    <th className="px-4 py-3.5 font-bold">تاريخ الإضافة</th>
-                    <th className="px-5 py-3.5 font-bold text-center">
-                      الإجراءات
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.05]">
-                  {filteredList.map((item) => {
-                    const typeObj = contentTypes.find(
-                      (t) => t.content_type_id === item.content_type_id,
-                    );
-                    const statusBadge = getStatusBadge(item.status);
+                  {item.description && (
+                    <p className="mt-2 text-base leading-relaxed text-ink-2">
+                      {item.description}
+                    </p>
+                  )}
 
-                    return (
-                      <tr
-                        key={item.content_id}
-                        className="transition-colors hover:bg-white/[0.02]"
-                      >
-                        <td className="px-5 py-4 max-w-xs">
-                          <div className="font-bold text-[#F8FAFC] text-sm line-clamp-1">
-                            {item.title}
-                          </div>
-                          {item.description && (
-                            <div className="text-[11px] text-[#A5B4BF] line-clamp-1 mt-0.5">
-                              {item.description}
-                            </div>
-                          )}
-                        </td>
+                  <dl className="mt-3 grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-base">
+                    <dt className="text-ink-3">المصدر</dt>
+                    <dd
+                      className="text-ink"
+                      dir={item.source_type === "file" ? "ltr" : undefined}
+                    >
+                      {item.source_type === "video"
+                        ? "فيديو عبر الإنترنت"
+                        : `${item.file_extension || "ملف"}${item.file_size_formatted ? ` · ${item.file_size_formatted}` : ""}`}
+                    </dd>
+                    <dt className="text-ink-3">رفع بواسطة</dt>
+                    <dd className="text-ink">
+                      {item.uploaded_by_name || "—"}
+                    </dd>
+                    <dt className="text-ink-3">التاريخ</dt>
+                    <dd className="font-mono text-xs text-ink-2" dir="ltr">
+                      {item.created_at ? item.created_at.split(" ")[0] : "—"}
+                    </dd>
+                    <dt className="text-ink-3">التحميلات</dt>
+                    <dd className="font-mono tabular-nums text-ink">
+                      {item.download_count}
+                    </dd>
+                  </dl>
 
-                        <td className="px-4 py-4 whitespace-nowrap">
-                          <span className="inline-flex items-center rounded-lg bg-[#323D59] px-2.5 py-1 text-[11px] font-bold text-[#7DA49F] border border-[#7DA49F]/30">
-                            {typeObj?.name || "مورد"}
-                          </span>
-                        </td>
+                  <Select
+                    aria-label={`حالة ${item.title}`}
+                    value={item.status}
+                    onChange={(event) =>
+                      updateContentStatus(
+                        item.content_id,
+                        event.target.value as ContentStatus,
+                      )
+                    }
+                    className={cn("mt-3 h-11 text-base", statusTone[item.status])}
+                  >
+                    <option value="approved">معتمد</option>
+                    <option value="pending">قيد المراجعة</option>
+                    <option value="rejected">مرفوض</option>
+                  </Select>
 
-                        <td className="px-4 py-4 whitespace-nowrap">
-                          {item.source_type === "video" ? (
-                            <div className="flex items-center gap-1.5 text-rose-400 font-semibold">
-                              <Video className="h-4 w-4" />
-                              <span>فيديو URL</span>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5 text-[#F8FAFC]">
-                              <FileCode className="h-4 w-4 text-[#7DA49F]" />
-                              <span className="font-mono uppercase font-bold text-[11px]">
-                                {item.file_extension || "FILE"}
-                              </span>
-                              {item.file_size_formatted && (
-                                <span className="text-[10px] text-slate-400">
-                                  ({item.file_size_formatted})
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </td>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPreviewContent(item)}
+                      leftIcon={<Eye className="h-4 w-4" aria-hidden="true" />}
+                    >
+                      معاينة
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setEditingContent(item)}
+                      leftIcon={<Edit3 className="h-4 w-4" aria-hidden="true" />}
+                    >
+                      تعديل
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-error hover:bg-error-tint hover:text-error"
+                      onClick={() => setDeleteCandidate(item)}
+                      leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                    >
+                      حذف
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
 
-                        <td className="px-4 py-4 whitespace-nowrap text-[#A5B4BF]">
-                          {item.uploaded_by_name ?? "—"}
-                        </td>
-
-                        <td className="px-4 py-4 whitespace-nowrap">
-                          <select
-                            value={item.status}
-                            onChange={(e) =>
-                              updateContentStatus(
-                                item.content_id,
-                                e.target.value as ContentStatus,
-                              )
-                            }
-                            className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer border-0 ${statusBadge.classes}`}
-                          >
-                            <option
-                              value="approved"
-                              className="bg-[#242D42] text-emerald-300"
-                            >
-                              معتمد
-                            </option>
-                            <option
-                              value="pending"
-                              className="bg-[#242D42] text-amber-300"
-                            >
-                              قيد المراجعة
-                            </option>
-                            <option
-                              value="rejected"
-                              className="bg-[#242D42] text-rose-300"
-                            >
-                              مرفوض
-                            </option>
-                          </select>
-                        </td>
-
-                        <td className="px-4 py-4 text-center whitespace-nowrap font-mono font-bold text-[#F8FAFC]">
-                          {item.download_count}
-                        </td>
-
-                        <td className="px-4 py-4 whitespace-nowrap text-slate-400 font-mono text-[11px]">
-                          {item.created_at
-                            ? item.created_at.split(" ")[0]
-                            : "-"}
-                        </td>
-
-                        <td className="px-5 py-4 whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewContent(item)}
-                              title="معاينة"
-                              className="rounded-lg p-1.5 text-[#A5B4BF] hover:bg-white/[0.08] hover:text-[#7DA49F] transition-colors border-0 bg-transparent cursor-pointer"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setEditingContent(item)}
-                              title="تعديل"
-                              className="rounded-lg p-1.5 text-[#A5B4BF] hover:bg-white/[0.08] hover:text-amber-300 transition-colors border-0 bg-transparent cursor-pointer"
-                            >
-                              <Edit3 className="h-4 w-4" />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setDeleteCandidate(item)}
-                              title="حذف"
-                              className="rounded-lg p-1.5 text-rose-400/80 hover:bg-rose-500/10 hover:text-rose-300 transition-colors border-0 bg-transparent cursor-pointer"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ─── 3. نافذة الرفع مع اختيار السلسلة الهرمية بالكامل ─── */}
       {isUploadModalOpen && (
         <UploadModal
           departments={departments}
@@ -561,141 +578,118 @@ export default function ContentManagementView() {
         />
       )}
 
-      {/* ─── 4. نافذة المعاينة ─── */}
       {previewContent && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-          onClick={() => setPreviewContent(null)}
+        <Dialog
+          open
+          onClose={() => setPreviewContent(null)}
+          title="تفاصيل المحتوى الأكاديمي"
+          description={previewContent.title}
+          size="lg"
+          footer={
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPreviewContent(null)}
+            >
+              إغلاق
+            </Button>
+          }
         >
-          <div
-            className="w-full max-w-lg rounded-2xl border border-white/[0.1] bg-[#2A344D] p-6 shadow-2xl text-right"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#323D59] text-[#7DA49F]">
-                  <FileText className="h-5 w-5" />
-                </div>
-                <h3 className="text-base font-bold text-[#F8FAFC]">
-                  تفاصيل المحتوى الأكاديمي
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewContent(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:text-[#F8FAFC] border-0 bg-transparent cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3.5 text-xs text-[#A5B4BF]">
+          <div className="space-y-4">
+            {previewContent.description && (
               <div>
-                <span className="font-bold text-slate-400 block mb-1">
-                  العنوان:
-                </span>
-                <span className="text-sm font-bold text-[#F8FAFC]">
-                  {previewContent.title}
-                </span>
+                <h3 className="text-base text-ink-3">الوصف</h3>
+                <p className="mt-1 border border-line bg-surface-2 p-3 text-base leading-relaxed text-ink-2">
+                  {previewContent.description}
+                </p>
               </div>
+            )}
 
-              {previewContent.description && (
-                <div>
-                  <span className="font-bold text-slate-400 block mb-1">
-                    الوصف:
+            <dl className="grid gap-px border border-line bg-line sm:grid-cols-2">
+              <div className="bg-surface p-3">
+                <dt className="text-base text-ink-3">نوع المحتوى</dt>
+                <dd className="mt-1 text-base text-ink">
+                  {contentTypes.find(
+                    (type) =>
+                      type.content_type_id === previewContent.content_type_id,
+                  )?.name || "مورد"}
+                </dd>
+              </div>
+              <div className="bg-surface p-3">
+                <dt className="text-base text-ink-3">المصدر</dt>
+                <dd className="mt-1 text-base text-ink">
+                  {previewContent.source_type === "video"
+                    ? "فيديو عبر الإنترنت"
+                    : "ملف مرفوع"}
+                </dd>
+              </div>
+              <div className="bg-surface p-3">
+                <dt className="text-base text-ink-3">تاريخ الإضافة</dt>
+                <dd className="mt-1 font-mono text-sm text-ink-2" dir="ltr">
+                  {previewContent.created_at
+                    ? previewContent.created_at.split(" ")[0]
+                    : "—"}
+                </dd>
+              </div>
+              <div className="bg-surface p-3">
+                <dt className="text-base text-ink-3">التحميلات</dt>
+                <dd className="mt-1 font-mono text-base tabular-nums text-ink">
+                  {previewContent.download_count}
+                </dd>
+              </div>
+            </dl>
+
+            {previewContent.source_type === "video" &&
+              previewContent.video_url && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface-2 p-3">
+                  <span className="min-w-0 truncate font-mono text-sm text-ink-2">
+                    {previewContent.video_url}
                   </span>
-                  <p className="leading-relaxed bg-[#1E2638] p-3 rounded-xl border border-white/[0.05]">
-                    {previewContent.description}
-                  </p>
+                  <a
+                    href={previewContent.video_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="focus-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-control border border-line px-3 text-base font-medium text-ink transition-colors hover:bg-surface-2"
+                  >
+                    <ExternalLink
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    />
+                    مشاهدة
+                  </a>
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="bg-[#1E2638] p-3 rounded-xl">
-                  <span className="text-slate-400 block text-[10px]">
-                    نوع المحتوى:
-                  </span>
-                  <span className="font-bold text-[#7DA49F] text-xs">
-                    {
-                      contentTypes.find(
-                        (t) =>
-                          t.content_type_id === previewContent.content_type_id,
-                      )?.name
-                    }
-                  </span>
-                </div>
-                <div className="bg-[#1E2638] p-3 rounded-xl">
-                  <span className="text-slate-400 block text-[10px]">
-                    المصدر:
-                  </span>
-                  <span className="font-bold text-[#F8FAFC] text-xs">
-                    {previewContent.source_type === "video"
-                      ? "فيديو عبر الإنترنت"
-                      : "ملف مرفوع"}
-                  </span>
-                </div>
-              </div>
-
-              {previewContent.source_type === "video" &&
-                previewContent.video_url && (
-                  <div className="bg-[#1E2638] p-3 rounded-xl flex items-center justify-between">
-                    <span className="text-rose-300 font-mono text-[11px] truncate max-w-[280px]">
-                      {previewContent.video_url}
-                    </span>
-                    <a
-                      href={previewContent.video_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-1 rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/30 transition-colors"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      <span>مشاهدة</span>
-                    </a>
-                  </div>
-                )}
-
-              {previewContent.source_type === "file" && (
-                <div className="bg-[#1E2638] p-3 rounded-xl flex items-center justify-between">
-                  <div>
-                    <span className="font-mono text-xs font-bold text-[#F8FAFC] block">
-                      {previewContent.file_name}
-                    </span>
-                    {previewContent.file_size_formatted && (
-                      <span className="text-[10px] text-slate-400">
-                        {previewContent.file_size_formatted}
-                      </span>
-                    )}
-                  </div>
-                  {previewContent.file_url && (
-                    <a
-                      href={previewContent.file_url}
-                      download
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-1.5 rounded-lg bg-[#7DA49F] px-3.5 py-1.5 text-xs font-bold text-[#1E2638] hover:bg-[#9DBFB8] cursor-pointer border-0"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>تحميل</span>
-                    </a>
+            {previewContent.source_type === "file" && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface-2 p-3">
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-sm text-ink">
+                    {previewContent.file_name}
+                  </p>
+                  {previewContent.file_size_formatted && (
+                    <p className="mt-1 font-mono text-xs text-ink-3" dir="ltr">
+                      {previewContent.file_size_formatted}
+                    </p>
                   )}
                 </div>
-              )}
-            </div>
-
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setPreviewContent(null)}
-                className="rounded-xl bg-[#323D59] px-5 py-2 text-xs font-bold text-[#F8FAFC] hover:bg-[#3B4868] cursor-pointer border-0"
-              >
-                إغلاق
-              </button>
-            </div>
+                {previewContent.file_url && (
+                  <a
+                    href={previewContent.file_url}
+                    download
+                    target="_blank"
+                    rel="noreferrer"
+                    className="focus-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-control border border-line px-3 text-base font-medium text-ink transition-colors hover:bg-surface-2"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    تحميل
+                  </a>
+                )}
+              </div>
+            )}
           </div>
-        </div>
+        </Dialog>
       )}
 
-      {/* ─── 5. نافذة التعديل ─── */}
       {editingContent && (
         <EditModal
           content={editingContent}
@@ -711,61 +705,27 @@ export default function ContentManagementView() {
         />
       )}
 
-      {/* ─── 6. نافذة الحذف ─── */}
-      {deleteCandidate && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-          onClick={() => !isProcessing && setDeleteCandidate(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-rose-500/20 bg-[#2A344D] p-6 shadow-2xl text-right"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-400">
-                <Trash2 className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-[#F8FAFC]">
-                  تأكيد حذف المحتوى
-                </h3>
-                <p className="text-xs text-rose-300">
-                  هل أنت متأكد من رغبتك في حذف هذا المحتوى التعليمي؟
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-[#1E2638] p-3 text-xs text-[#F8FAFC] font-semibold mb-6">
-              {deleteCandidate.title}
-            </div>
-
-            <div className="flex justify-end gap-2.5">
-              <button
-                type="button"
-                disabled={isProcessing}
-                onClick={() => setDeleteCandidate(null)}
-                className="rounded-xl bg-[#323D59] px-4 py-2 text-xs font-bold text-[#F8FAFC] hover:bg-[#3B4868] cursor-pointer border-0"
-              >
-                إلغاء
-              </button>
-              <button
-                type="button"
-                disabled={isProcessing}
-                onClick={handleDeleteConfirm}
-                className="flex items-center gap-2 rounded-xl bg-rose-500 px-5 py-2 text-xs font-bold text-white hover:bg-rose-600 transition-colors cursor-pointer border-0 disabled:opacity-50"
-              >
-                {isProcessing && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                )}
-                <span>تأكيد الحذف</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={Boolean(deleteCandidate)}
+        onClose={() => {
+          if (!isProcessing) setDeleteCandidate(null);
+        }}
+        onConfirm={handleDeleteConfirm}
+        title="تأكيد حذف المحتوى"
+        description={
+          deleteCandidate
+            ? `سيتم حذف «${deleteCandidate.title}». لا يمكن التراجع عن هذا الإجراء.`
+            : undefined
+        }
+        confirmLabel="تأكيد الحذف"
+        cancelLabel="إلغاء"
+        tone="danger"
+        isPending={isProcessing}
+      />
     </div>
   );
 }
+
 
 interface UploadModalProps {
   departments: DepartmentEntity[];
@@ -780,7 +740,7 @@ function UploadModal({
   onClose,
   onSubmit,
 }: UploadModalProps) {
-  // 1. حالات التحديد المتتالية (Cascading Selected IDs)
+  // Cascading academic destination.
   const [modalDeptId, setModalDeptId] = useState<number | "">("");
   const [modalLevelId, setModalLevelId] = useState<number | "">("");
   const [modalSemesterId, setModalSemesterId] = useState<number | "">("");
@@ -789,7 +749,6 @@ function UploadModal({
     "",
   );
 
-  // 2. استعلامات السلسلة الهرمية عبر خطافات TanStack Query الموحدة
   const { levels: rawLevels, loading: loadingLevels } = useLevels({
     departmentId: modalDeptId ? Number(modalDeptId) : undefined,
     enabled: Boolean(modalDeptId),
@@ -812,7 +771,7 @@ function UploadModal({
       enabled: Boolean(modalOfferingId),
     });
 
-  // حماية عزل الكاش: تفريغ القوائم عند عدم تحديد العنصر الأب لمنع تسرب البيانات العامة
+  // Keep the cache isolation behaviour: a child list only exists with its parent.
   const levelsList = useMemo(
     () => (modalDeptId ? rawLevels : []),
     [modalDeptId, rawLevels],
@@ -830,34 +789,32 @@ function UploadModal({
     [modalOfferingId, rawCourseDoctors],
   );
 
-  // 3. دوال إعادة الضبط المتتالي عند تغيير التحديد (Cascading Resets)
-  const handleDeptChange = (val: string) => {
-    setModalDeptId(val ? Number(val) : "");
+  const handleDeptChange = (value: string) => {
+    setModalDeptId(value ? Number(value) : "");
     setModalLevelId("");
     setModalSemesterId("");
     setModalOfferingId("");
     setModalCourseDoctorId("");
   };
 
-  const handleLevelChange = (val: string) => {
-    setModalLevelId(val ? Number(val) : "");
+  const handleLevelChange = (value: string) => {
+    setModalLevelId(value ? Number(value) : "");
     setModalSemesterId("");
     setModalOfferingId("");
     setModalCourseDoctorId("");
   };
 
-  const handleSemesterChange = (val: string) => {
-    setModalSemesterId(val ? Number(val) : "");
+  const handleSemesterChange = (value: string) => {
+    setModalSemesterId(value ? Number(value) : "");
     setModalOfferingId("");
     setModalCourseDoctorId("");
   };
 
-  const handleOfferingChange = (val: string) => {
-    setModalOfferingId(val ? Number(val) : "");
+  const handleOfferingChange = (value: string) => {
+    setModalOfferingId(value ? Number(value) : "");
     setModalCourseDoctorId("");
   };
 
-  // 4. حقول بيانات المحتوى المرفوع
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [contentTypeId, setContentTypeId] = useState<number>(
@@ -867,28 +824,31 @@ function UploadModal({
   const [videoUrl, setVideoUrl] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  // إرسال البيانات للباك إند
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setFormError(null);
 
     if (!modalCourseDoctorId) {
-      alert("يرجى اختيار الدكتور المحاضر لاستكمال الوجهة الأكاديمية للمحتوى.");
+      setFormError(
+        "يرجى اختيار الدكتور المحاضر لاستكمال الوجهة الأكاديمية للمحتوى.",
+      );
       return;
     }
 
     if (!title.trim()) {
-      alert("يرجى إدخال عنوان المحتوى.");
+      setFormError("يرجى إدخال عنوان المحتوى.");
       return;
     }
 
     if (sourceType === "video" && !videoUrl.trim()) {
-      alert("يرجى إدخال رابط الفيديو.");
+      setFormError("يرجى إدخال رابط الفيديو.");
       return;
     }
 
     if (sourceType === "file" && !selectedFile) {
-      alert("يرجى اختيار ملف لرفعه.");
+      setFormError("يرجى اختيار ملف لرفعه.");
       return;
     }
 
@@ -913,344 +873,318 @@ function UploadModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-2xl rounded-2xl border border-white/[0.1] bg-[#2A344D] p-6 shadow-2xl text-right max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 mb-4">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#323D59] to-[#7DA49F] text-[#F8FAFC]">
-              <Plus className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[#F8FAFC]">
-                إضافة محتوى تعليمي جديد
-              </h3>
-              <p className="text-[11px] text-[#A5B4BF]">
-                حدد الوجهة الأكاديمية وبيانات المورد لرفعه مباشرة
-              </p>
-            </div>
-          </div>
-          <button
+    <Dialog
+      open
+      onClose={onClose}
+      preventClose={isSubmitting}
+      title="إضافة محتوى تعليمي جديد"
+      description="حدد الوجهة الأكاديمية وبيانات المورد لرفعه مباشرة."
+      size="lg"
+      footer={
+        <>
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-[#F8FAFC] border-0 bg-transparent cursor-pointer"
+            disabled={isSubmitting}
           >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+            إلغاء
+          </Button>
+          <Button
+            type="submit"
+            form="content-upload-form"
+            isLoading={isSubmitting}
+          >
+            إضافة وحفظ المحتوى
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="content-upload-form"
+        onSubmit={handleSubmit}
+        className="space-y-5"
+      >
+        {formError && <Alert tone="error">{formError}</Alert>}
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          {/* قسم السلسلة الهرمية المتصلة بالـ API مباشرة */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#1E2638]/90 p-4 space-y-3">
-            <span className="font-bold text-[#7DA49F] block text-xs">
-              1. الوجهة الأكاديمية للمحتوى:
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* 1. القسم */}
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">
-                  القسم الأكاديمي *
-                </label>
-                <select
-                  required
-                  value={modalDeptId}
-                  onChange={(e) => handleDeptChange(e.target.value)}
-                  className="w-full rounded-xl border border-white/[0.1] bg-[#242D42] p-2 text-xs text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none cursor-pointer"
-                >
-                  <option value="">اختر القسم...</option>
-                  {departments.map((d) => (
-                    <option key={d.department_id} value={d.department_id}>
-                      {d.name} ({d.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* 2. المستوى */}
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1 flex items-center justify-between">
-                  <span>المستوى الدراسي *</span>
-                  {loadingLevels && (
-                    <Loader2 className="h-3 w-3 animate-spin text-[#7DA49F]" />
-                  )}
-                </label>
-                <select
-                  required
-                  disabled={!modalDeptId || loadingLevels}
-                  value={modalLevelId}
-                  onChange={(e) => handleLevelChange(e.target.value)}
-                  className="w-full rounded-xl border border-white/[0.1] bg-[#242D42] p-2 text-xs text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none disabled:opacity-40 cursor-pointer"
-                >
-                  <option value="">
-                    {!modalDeptId ? "اختر القسم أولاً" : "اختر المستوى..."}
-                  </option>
-                  {levelsList.map((lvl) => (
-                    <option key={lvl.level_id} value={lvl.level_id}>
-                      {lvl.name} (مستوى {lvl.level_number})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* 3. الترم */}
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1 flex items-center justify-between">
-                  <span>الترم الدراسي *</span>
-                  {loadingSemesters && (
-                    <Loader2 className="h-3 w-3 animate-spin text-[#7DA49F]" />
-                  )}
-                </label>
-                <select
-                  required
-                  disabled={!modalLevelId || loadingSemesters}
-                  value={modalSemesterId}
-                  onChange={(e) => handleSemesterChange(e.target.value)}
-                  className="w-full rounded-xl border border-white/[0.1] bg-[#242D42] p-2 text-xs text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none disabled:opacity-40 cursor-pointer"
-                >
-                  <option value="">
-                    {!modalLevelId ? "اختر المستوى أولاً" : "اختر الترم..."}
-                  </option>
-                  {semestersList.map((sem) => (
-                    <option key={sem.semester_id} value={sem.semester_id}>
-                      {sem.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* 4. المقرر المطروح */}
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1 flex items-center justify-between">
-                  <span>المقرر / المادة *</span>
-                  {loadingOfferings && (
-                    <Loader2 className="h-3 w-3 animate-spin text-[#7DA49F]" />
-                  )}
-                </label>
-                <select
-                  required
-                  disabled={!modalSemesterId || loadingOfferings}
-                  value={modalOfferingId}
-                  onChange={(e) => handleOfferingChange(e.target.value)}
-                  className="w-full rounded-xl border border-white/[0.1] bg-[#242D42] p-2 text-xs text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none disabled:opacity-40 cursor-pointer"
-                >
-                  <option value="">
-                    {!modalSemesterId ? "اختر الترم أولاً" : "اختر المقرر..."}
-                  </option>
-                  {/* ✅ الحل الشامل في الفرونت إند */}
-                  {offeringsList.map((off: any) => {
-                    const courseTitle =
-                      off.course?.course_name_ar ||
-                      off.course_name_ar ||
-                      off.course_name ||
-                      off.course?.course_name_en ||
-                      off.name ||
-                      `مقرر #${off.offering_id}`;
-
-                    const courseCode =
-                      off.course?.course_code || off.course_code || "";
-
-                    return (
-                      <option key={off.offering_id} value={off.offering_id}>
-                        {courseTitle} {courseCode ? `(${courseCode})` : ""}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              {/* 5. الدكتور المحاضر */}
-              <div className="sm:col-span-2">
-                <label className="block text-slate-300 font-semibold mb-1 flex items-center justify-between">
-                  <span>الدكتور المحاضر *</span>
-                  {loadingDoctors && (
-                    <Loader2 className="h-3 w-3 animate-spin text-[#7DA49F]" />
-                  )}
-                </label>
-                <select
-                  required
-                  disabled={!modalOfferingId || loadingDoctors}
-                  value={modalCourseDoctorId}
-                  onChange={(e) =>
-                    setModalCourseDoctorId(
-                      e.target.value ? Number(e.target.value) : "",
-                    )
-                  }
-                  className="w-full rounded-xl border border-white/[0.1] bg-[#242D42] p-2 text-xs text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none disabled:opacity-40 cursor-pointer"
-                >
-                  <option value="">
-                    {!modalOfferingId
-                      ? "اختر المقرر أولاً"
-                      : "اختر الدكتور المسند للمقرر..."}
-                  </option>
-                  {courseDoctorsList.map((cd: any) => {
-                    const doctorDisplayName =
-                      cd.doctor_name ||
-                      cd.doctor?.full_name ||
-                      cd.doctor?.name ||
-                      cd.doctor?.user?.full_name ||
-                      cd.doctor?.user?.name ||
-                      cd.name ||
-                      cd.full_name ||
-                      `دكتور #${cd.course_doctor_id}`;
-
-                    return (
-                      <option
-                        key={cd.course_doctor_id}
-                        value={cd.course_doctor_id}
-                      >
-                        {doctorDisplayName}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-            </div>
+        <section aria-labelledby="upload-destination" className="space-y-3">
+          <div className="flex items-baseline gap-2 border-b border-line pb-2">
+            <span className="font-mono text-[11px] text-accent">01–05</span>
+            <h3
+              id="upload-destination"
+              className="text-base font-medium text-ink"
+            >
+              الوجهة الأكاديمية للمحتوى
+            </h3>
           </div>
 
-          {/* بيانات وتفاصيل الملف */}
-          <div>
-            <label className="block text-[#F8FAFC] font-bold mb-1.5">
-              عنوان المحتوى <span className="text-rose-400">*</span>
-            </label>
-            <input
-              type="text"
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="القسم الأكاديمي" htmlFor="upload-department" required>
+              <Select
+                id="upload-department"
+                required
+                value={modalDeptId}
+                onChange={(event) => handleDeptChange(event.target.value)}
+              >
+                <option value="">اختر القسم…</option>
+                {departments.map((department) => (
+                  <option
+                    key={department.department_id}
+                    value={department.department_id}
+                  >
+                    {department.name} ({department.code})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field label="المستوى الدراسي" htmlFor="upload-level" required>
+              <Select
+                id="upload-level"
+                required
+                disabled={!modalDeptId || loadingLevels}
+                value={modalLevelId}
+                onChange={(event) => handleLevelChange(event.target.value)}
+              >
+                <option value="">
+                  {!modalDeptId
+                    ? "اختر القسم أولاً"
+                    : loadingLevels
+                      ? "جارٍ التحميل…"
+                      : "اختر المستوى…"}
+                </option>
+                {levelsList.map((level) => (
+                  <option key={level.level_id} value={level.level_id}>
+                    {level.name} (مستوى {level.level_number})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field label="الترم الدراسي" htmlFor="upload-semester" required>
+              <Select
+                id="upload-semester"
+                required
+                disabled={!modalLevelId || loadingSemesters}
+                value={modalSemesterId}
+                onChange={(event) => handleSemesterChange(event.target.value)}
+              >
+                <option value="">
+                  {!modalLevelId
+                    ? "اختر المستوى أولاً"
+                    : loadingSemesters
+                      ? "جارٍ التحميل…"
+                      : "اختر الترم…"}
+                </option>
+                {semestersList.map((semester) => (
+                  <option key={semester.semester_id} value={semester.semester_id}>
+                    {semester.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field label="المقرر / المادة" htmlFor="upload-offering" required>
+              <Select
+                id="upload-offering"
+                required
+                disabled={!modalSemesterId || loadingOfferings}
+                value={modalOfferingId}
+                onChange={(event) => handleOfferingChange(event.target.value)}
+              >
+                <option value="">
+                  {!modalSemesterId
+                    ? "اختر الترم أولاً"
+                    : loadingOfferings
+                      ? "جارٍ التحميل…"
+                      : "اختر المقرر…"}
+                </option>
+                {offeringsList.map((offering: any) => {
+                  const courseTitle =
+                    offering.course?.course_name_ar ||
+                    offering.course_name_ar ||
+                    offering.course_name ||
+                    offering.course?.course_name_en ||
+                    offering.name ||
+                    `مقرر #${offering.offering_id}`;
+                  const courseCode =
+                    offering.course?.course_code ||
+                    offering.course_code ||
+                    "";
+
+                  return (
+                    <option
+                      key={offering.offering_id}
+                      value={offering.offering_id}
+                    >
+                      {courseTitle} {courseCode ? `(${courseCode})` : ""}
+                    </option>
+                  );
+                })}
+              </Select>
+            </Field>
+
+            <Field
+              label="الدكتور المحاضر"
+              htmlFor="upload-doctor"
+              required
+              className="sm:col-span-2"
+            >
+              <Select
+                id="upload-doctor"
+                required
+                disabled={!modalOfferingId || loadingDoctors}
+                value={modalCourseDoctorId}
+                onChange={(event) =>
+                  setModalCourseDoctorId(
+                    event.target.value ? Number(event.target.value) : "",
+                  )
+                }
+              >
+                <option value="">
+                  {!modalOfferingId
+                    ? "اختر المقرر أولاً"
+                    : loadingDoctors
+                      ? "جارٍ التحميل…"
+                      : "اختر الدكتور المسند للمقرر…"}
+                </option>
+                {courseDoctorsList.map((courseDoctor: any) => {
+                  const doctorName =
+                    courseDoctor.doctor_name ||
+                    courseDoctor.doctor?.full_name ||
+                    courseDoctor.doctor?.name ||
+                    courseDoctor.doctor?.user?.full_name ||
+                    courseDoctor.doctor?.user?.name ||
+                    courseDoctor.name ||
+                    courseDoctor.full_name ||
+                    `دكتور #${courseDoctor.course_doctor_id}`;
+
+                  return (
+                    <option
+                      key={courseDoctor.course_doctor_id}
+                      value={courseDoctor.course_doctor_id}
+                    >
+                      {doctorName}
+                    </option>
+                  );
+                })}
+              </Select>
+            </Field>
+          </div>
+        </section>
+
+        <section aria-labelledby="upload-details" className="space-y-3">
+          <div className="flex items-baseline gap-2 border-b border-line pb-2">
+            <span className="font-mono text-[11px] text-accent">06–09</span>
+            <h3 id="upload-details" className="text-base font-medium text-ink">
+              بيانات المورد
+            </h3>
+          </div>
+
+          <Field label="عنوان المحتوى" htmlFor="upload-title" required>
+            <Input
+              id="upload-title"
               required
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="مثال: المحاضرة الأولى - مقدمة عامة"
-              className="w-full rounded-xl border border-white/[0.1] bg-[#1E2638] p-2.5 text-xs text-[#F8FAFC] placeholder-slate-500 focus:border-[#7DA49F] focus:outline-none"
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="مثال: المحاضرة الأولى — مقدمة عامة"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-[#F8FAFC] font-bold mb-1.5">
-              نوع المحتوى <span className="text-rose-400">*</span>
-            </label>
-            <select
+          <Field label="نوع المحتوى" htmlFor="upload-type" required>
+            <Select
+              id="upload-type"
               value={contentTypeId}
-              onChange={(e) => setContentTypeId(Number(e.target.value))}
-              className="w-full rounded-xl border border-white/[0.1] bg-[#1E2638] p-2.5 text-xs text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none cursor-pointer"
+              onChange={(event) => setContentTypeId(Number(event.target.value))}
             >
-              {contentTypes.map((t) => (
-                <option key={t.content_type_id} value={t.content_type_id}>
-                  {t.name}
+              {contentTypes.map((type) => (
+                <option key={type.content_type_id} value={type.content_type_id}>
+                  {type.name}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          <div>
-            <label className="block text-[#F8FAFC] font-bold mb-1.5">
-              مصدر المحتوى <span className="text-rose-400">*</span>
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
+          <fieldset>
+            <legend className="mb-1.5 text-base font-medium text-ink">
+              مصدر المحتوى
+            </legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button
                 type="button"
+                variant={sourceType === "file" ? "primary" : "outline"}
+                aria-pressed={sourceType === "file"}
                 onClick={() => setSourceType("file")}
-                className={`flex items-center justify-center gap-2 rounded-xl p-2.5 font-bold transition-all border cursor-pointer ${
-                  sourceType === "file"
-                    ? "bg-[#7DA49F]/20 text-[#7DA49F] border-[#7DA49F]"
-                    : "bg-[#1E2638] text-[#A5B4BF] border-white/[0.08]"
-                }`}
+                leftIcon={<FileText className="h-4 w-4" aria-hidden="true" />}
               >
-                <FileText className="h-4 w-4" />
-                <span>ملف محلي (PDF, DOCX...)</span>
-              </button>
-
-              <button
+                ملف محلي (PDF, DOCX…)
+              </Button>
+              <Button
                 type="button"
+                variant={sourceType === "video" ? "primary" : "outline"}
+                aria-pressed={sourceType === "video"}
                 onClick={() => setSourceType("video")}
-                className={`flex items-center justify-center gap-2 rounded-xl p-2.5 font-bold transition-all border cursor-pointer ${
-                  sourceType === "video"
-                    ? "bg-rose-500/20 text-rose-300 border-rose-500/50"
-                    : "bg-[#1E2638] text-[#A5B4BF] border-white/[0.08]"
-                }`}
+                leftIcon={<Video className="h-4 w-4" aria-hidden="true" />}
               >
-                <Video className="h-4 w-4" />
-                <span>رابط فيديو (YouTube)</span>
-              </button>
+                رابط فيديو (YouTube)
+              </Button>
             </div>
-          </div>
+          </fieldset>
 
           {sourceType === "file" ? (
-            <div>
-              <label className="block text-[#F8FAFC] font-bold mb-1.5">
-                الملف المراد رفعه <span className="text-rose-400">*</span>
-              </label>
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.15] bg-[#1E2638] p-3 text-slate-300 hover:border-[#7DA49F] transition-colors">
-                <Upload className="h-4 w-4 text-[#7DA49F]" />
-                <span>
+            <Field label="الملف المراد رفعه" htmlFor="upload-file" required>
+              <label
+                htmlFor="upload-file"
+                className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control border border-dashed border-line bg-surface px-3 py-2.5 text-base text-ink-2 transition-colors hover:border-line-strong"
+              >
+                <Upload className="h-4 w-4 text-accent" aria-hidden="true" />
+                <span className="min-w-0 truncate">
                   {selectedFile ? selectedFile.name : "اختر ملفاً من جهازك"}
                 </span>
                 <input
+                  id="upload-file"
                   type="file"
                   required
-                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                  className="hidden"
+                  onChange={(event) =>
+                    setSelectedFile(event.target.files?.[0] || null)
+                  }
+                  className="sr-only"
                 />
               </label>
-            </div>
+            </Field>
           ) : (
-            <div>
-              <label className="block text-[#F8FAFC] font-bold mb-1.5">
-                رابط الفيديو <span className="text-rose-400">*</span>
-              </label>
-              <input
+            <Field label="رابط الفيديو" htmlFor="upload-video" required>
+              <Input
+                id="upload-video"
                 type="url"
                 required
+                dir="ltr"
                 value={videoUrl}
-                onChange={(e) => setVideoUrl(e.target.value)}
+                onChange={(event) => setVideoUrl(event.target.value)}
                 placeholder="https://www.youtube.com/watch?v=..."
-                className="w-full rounded-xl border border-white/[0.1] bg-[#1E2638] p-2.5 text-xs text-[#F8FAFC] placeholder-slate-500 focus:border-[#7DA49F] focus:outline-none text-left font-mono"
+                className="font-mono"
               />
-            </div>
+            </Field>
           )}
 
-          <div>
-            <label className="block text-[#F8FAFC] font-bold mb-1.5">
-              الوصف أو الملاحظات (اختياري)
-            </label>
-            <textarea
+          <Field
+            label="الوصف أو الملاحظات (اختياري)"
+            htmlFor="upload-description"
+          >
+            <Textarea
+              id="upload-description"
               rows={3}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="اكتب نبذة مختصرة عن هذا المورد التعليمي..."
-              className="w-full rounded-xl border border-white/[0.1] bg-[#1E2638] p-2.5 text-xs text-[#F8FAFC] placeholder-slate-500 focus:border-[#7DA49F] focus:outline-none"
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="اكتب نبذة مختصرة عن هذا المورد التعليمي…"
             />
-          </div>
-
-          <div className="flex justify-end gap-2.5 pt-4 border-t border-white/[0.08]">
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={onClose}
-              className="rounded-xl bg-[#323D59] px-4 py-2 font-bold text-[#F8FAFC] hover:bg-[#3B4868] cursor-pointer border-0"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex items-center gap-2 rounded-xl bg-[#7DA49F] px-5 py-2 font-bold text-[#1E2638] hover:bg-[#9DBFB8] shadow-md transition-colors cursor-pointer border-0 disabled:opacity-50"
-            >
-              {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>إضافة وحفظ المحتوى</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          </Field>
+        </section>
+      </form>
+    </Dialog>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// نافذة تعديل بيانات المحتوى
-// ─────────────────────────────────────────────────────────────────────────────
 interface EditModalProps {
   content: ContentEntity;
   contentTypes: ContentTypeEntity[];
@@ -1264,8 +1198,8 @@ function EditModal({ content, contentTypes, onClose, onSave }: EditModalProps) {
   const [contentTypeId, setContentTypeId] = useState(content.content_type_id);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
     setIsSaving(true);
     await onSave({
       title: title.trim(),
@@ -1276,95 +1210,66 @@ function EditModal({ content, contentTypes, onClose, onSave }: EditModalProps) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg rounded-2xl border border-white/[0.1] bg-[#2A344D] p-6 shadow-2xl text-right"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 mb-4">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
-              <Edit3 className="h-5 w-5" />
-            </div>
-            <h3 className="text-base font-bold text-[#F8FAFC]">
-              تعديل بيانات المحتوى
-            </h3>
-          </div>
-          <button
+    <Dialog
+      open
+      onClose={onClose}
+      preventClose={isSaving}
+      title="تعديل بيانات المحتوى"
+      description="حدّث بيانات المورد دون تغيير وجهته الأكاديمية."
+      size="lg"
+      footer={
+        <>
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-[#F8FAFC] border-0 bg-transparent cursor-pointer"
+            disabled={isSaving}
           >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+            إلغاء
+          </Button>
+          <Button
+            type="submit"
+            form="content-edit-form"
+            isLoading={isSaving}
+          >
+            حفظ التعديلات
+          </Button>
+        </>
+      }
+    >
+      <form id="content-edit-form" onSubmit={handleSave} className="space-y-4">
+        <Field label="العنوان" htmlFor="edit-title" required>
+          <Input
+            id="edit-title"
+            required
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </Field>
 
-        <form onSubmit={handleSave} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-[#F8FAFC] font-bold mb-1.5">
-              العنوان
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-white/[0.1] bg-[#1E2638] p-2.5 text-xs text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none"
-            />
-          </div>
+        <Field label="نوع المحتوى" htmlFor="edit-type">
+          <Select
+            id="edit-type"
+            value={contentTypeId}
+            onChange={(event) => setContentTypeId(Number(event.target.value))}
+          >
+            {contentTypes.map((type) => (
+              <option key={type.content_type_id} value={type.content_type_id}>
+                {type.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
-          <div>
-            <label className="block text-[#F8FAFC] font-bold mb-1.5">
-              نوع المحتوى
-            </label>
-            <select
-              value={contentTypeId}
-              onChange={(e) => setContentTypeId(Number(e.target.value))}
-              className="w-full rounded-xl border border-white/[0.1] bg-[#1E2638] p-2.5 text-xs text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none cursor-pointer"
-            >
-              {contentTypes.map((t) => (
-                <option key={t.content_type_id} value={t.content_type_id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-[#F8FAFC] font-bold mb-1.5">
-              الوصف
-            </label>
-            <textarea
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-white/[0.1] bg-[#1E2638] p-2.5 text-xs text-[#F8FAFC] focus:border-[#7DA49F] focus:outline-none"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2.5 pt-4 border-t border-white/[0.08]">
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={onClose}
-              className="rounded-xl bg-[#323D59] px-4 py-2 font-bold text-[#F8FAFC] hover:bg-[#3B4868] cursor-pointer border-0"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2 font-bold text-[#1E2638] hover:bg-amber-400 transition-colors cursor-pointer border-0 disabled:opacity-50"
-            >
-              {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>حفظ التعديلات</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <Field label="الوصف" htmlFor="edit-description">
+          <Textarea
+            id="edit-description"
+            rows={3}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </Field>
+      </form>
+    </Dialog>
   );
 }

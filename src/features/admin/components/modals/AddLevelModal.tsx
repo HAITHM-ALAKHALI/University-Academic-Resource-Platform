@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
-import { X, Loader2 } from "lucide-react";
 import type { LevelEntity, DepartmentEntity } from "../../../../types/api";
+import { Alert } from "../../../../ui/Alert";
+import { Button } from "../../../../ui/Button";
+import { Checkbox } from "../../../../ui/Checkbox";
+import { Dialog } from "../../../../ui/Dialog";
+import { Field } from "../../../../ui/Field";
+import { Input } from "../../../../ui/Input";
 
 /**
  * The create and update contracts differ:
@@ -51,14 +56,11 @@ export function AddLevelModal({
 
   useEffect(() => {
     if (initialData) {
-      // قراءة الاسم مع التعامل مع الاختلافات المحتملة في التسمية
       setName(initialData.name);
 
-      // استخراج department_id الخاص بالصف المحدد فقط
       const deptId = initialData.department_id;
       setSelectedDeptIds(deptId > 0 ? [deptId] : []);
 
-      // قراءة رقم المستوى بأمان لمنع ظهور قيمة NaN
       const parsedNum = Number(initialData.level_number);
       setLevelNumber(
         Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : 1,
@@ -75,10 +77,10 @@ export function AddLevelModal({
   if (!isOpen) return null;
 
   const toggleDepartment = (deptId: number) => {
-    setSelectedDeptIds((prev) =>
-      prev.includes(deptId)
-        ? prev.filter((id) => id !== deptId)
-        : [...prev, deptId],
+    setSelectedDeptIds((previous) =>
+      previous.includes(deptId)
+        ? previous.filter((id) => id !== deptId)
+        : [...previous, deptId],
     );
   };
 
@@ -86,12 +88,12 @@ export function AddLevelModal({
     if (selectedDeptIds.length === departments.length) {
       setSelectedDeptIds([]);
     } else {
-      setSelectedDeptIds(departments.map((d) => d.department_id));
+      setSelectedDeptIds(departments.map((department) => department.department_id));
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setValidationError(null);
 
     if (!name.trim()) {
@@ -128,156 +130,118 @@ export function AddLevelModal({
     }
   };
 
-  // العثور على اسم القسم التابع لهذا الصف في وضع التعديل
   const currentDepartmentName =
     initialData?.department_name ||
     initialData?.department?.name ||
-    departments.find((d) => d.department_id === selectedDeptIds[0])?.name ||
+    departments.find((department) => department.department_id === selectedDeptIds[0])
+      ?.name ||
     "القسم المحدد";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/[0.08] bg-[#242D42] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
-          <h3 className="text-sm font-bold text-[#F4F7F6]">
-            {isEditMode
-              ? "تعديل بيانات المستوى"
-              : "إضافة مستوى دراسي مجمع للأقسام"}
-          </h3>
-          <button
+    <Dialog
+      open
+      onClose={onClose}
+      title={
+        isEditMode
+          ? "تعديل بيانات المستوى"
+          : "إضافة مستوى دراسي مجمع للأقسام"
+      }
+      description={
+        isEditMode
+          ? "حدّث اسم المستوى ورقمه الترتيبي."
+          : "أنشئ المستوى للأقسام المستهدفة دفعة واحدة."
+      }
+      size="lg"
+      footer={
+        <>
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
-            className="rounded-lg p-1 text-[#AABCAF] hover:bg-white/[0.05] hover:text-white"
+            disabled={isSubmitting}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+            إلغاء
+          </Button>
+          <Button
+            type="submit"
+            form="admin-level-form"
+            isLoading={isSubmitting}
+          >
+            {isEditMode ? "حفظ التعديلات" : "إضافة المستوى"}
+          </Button>
+        </>
+      }
+    >
+      <form id="admin-level-form" onSubmit={handleSubmit} className="space-y-4">
+        {validationError && <Alert tone="error">{validationError}</Alert>}
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
-          {validationError && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-              {validationError}
+        {isEditMode ? (
+          <Field label="القسم التابع للمستوى" htmlFor="level-department">
+            <Input id="level-department" readOnly value={currentDepartmentName} />
+          </Field>
+        ) : (
+          <fieldset>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <legend className="text-base font-medium text-ink">
+                الأقسام التابعة
+                <span className="ms-1 text-error" aria-hidden="true">
+                  *
+                </span>
+              </legend>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleSelectAll}
+              >
+                {selectedDeptIds.length === departments.length
+                  ? "إلغاء تحديد الكل"
+                  : "تحديد كل الأقسام"}
+              </Button>
             </div>
-          )}
 
-          {/* القسم التابع للمستوى */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-              {isEditMode ? "القسم التابع للمستوى" : "الأقسام التابعة"}{" "}
-              <span className="text-red-400">*</span>
-            </label>
+            <div className="max-h-48 space-y-1 overflow-y-auto border border-line bg-surface p-3">
+              {departments.map((department) => (
+                <Checkbox
+                  key={department.department_id}
+                  label={department.name}
+                  checked={selectedDeptIds.includes(department.department_id)}
+                  onChange={() => toggleDepartment(department.department_id)}
+                />
+              ))}
+            </div>
+          </fieldset>
+        )}
 
-            {isEditMode ? (
-              /* في وضع التعديل: إظهار القسم الخاص بهذا الصف فقط */
-              <div className="rounded-xl border border-white/[0.08] bg-[#1E2638] px-3.5 py-2.5 text-xs font-semibold text-white">
-                {currentDepartmentName}
-              </div>
-            ) : (
-              /* في وضع الإضافة: إتاحة تحديد قسم أو عدة أقسام */
-              <>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] text-[#AABCAF]">
-                    حدد الأقسام المستهدفة
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleSelectAll}
-                    className="text-[11px] text-[#899C9A] hover:underline"
-                  >
-                    {selectedDeptIds.length === departments.length
-                      ? "إلغاء تحديد الكل"
-                      : "تحديد كل الأقسام"}
-                  </button>
-                </div>
-
-                <div className="max-h-36 overflow-y-auto space-y-1.5 rounded-xl border border-white/[0.08] bg-[#1E2638] p-3">
-                  {departments.map((dept) => {
-                    const isChecked = selectedDeptIds.includes(
-                      dept.department_id,
-                    );
-                    return (
-                      <label
-                        key={dept.department_id}
-                        className={`flex items-center justify-between p-2 rounded-lg cursor-pointer text-xs transition-colors ${
-                          isChecked
-                            ? "bg-[#323D59] text-white"
-                            : "text-[#AABCAF] hover:bg-white/[0.02]"
-                        }`}
-                      >
-                        <span>{dept.name}</span>
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => toggleDepartment(dept.department_id)}
-                          className="rounded border-white/20 bg-transparent text-[#899C9A] focus:ring-0"
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-              اسم المستوى <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+          <Field label="اسم المستوى" htmlFor="level-name" required>
+            <Input
+              id="level-name"
               required
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(event) => setName(event.target.value)}
               placeholder="مثال: المستوى الأول"
-              className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-              رقم المستوى الترتيبي (1 - 6){" "}
-              <span className="text-red-400">*</span>
-            </label>
-            <input
+          <Field label="الرقم الترتيبي" htmlFor="level-number" required>
+            <Input
+              id="level-number"
               type="number"
               min={1}
               max={6}
               required
               value={levelNumber}
-              onChange={(e) => {
-                const val = e.target.value;
-                setLevelNumber(val === "" ? "" : Number(val));
+              onChange={(event) => {
+                const value = event.target.value;
+                setLevelNumber(value === "" ? "" : Number(value));
               }}
-              className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
             />
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-[#AABCAF] transition-colors hover:bg-white/[0.05] hover:text-white"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex items-center gap-2 rounded-xl bg-[#899C9A] px-4 py-2 text-xs font-bold text-[#1D263B] shadow-md transition-all hover:bg-[#AABCAF] disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>جاري الحفظ...</span>
-                </>
-              ) : (
-                <span>{isEditMode ? "حفظ التعديلات" : "إضافة المستوى"}</span>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          </Field>
+        </div>
+      </form>
+    </Dialog>
   );
 }
+
+export default AddLevelModal;

@@ -165,7 +165,7 @@ export default function DoctorFormModal({
               )}
             </div>
             <div>
-              <h2 className="font-['Outfit'] text-lg font-bold text-[#F4F7F6]">
+              <h2 className="font-display text-lg font-bold text-[#F4F7F6]">
                 {doctorToEdit ? "تعديل بيانات الدكتور" : "إضافة عضو هيئة تدريس جديد"}
               </h2>
               <p className="text-xs text-[#A5B4BF]">
@@ -263,7 +263,7 @@ export default function DoctorFormModal({
                 onChange={(e) => handleChange("email", e.target.value)}
                 onBlur={() => handleBlur("email")}
                 placeholder="example@univ.edu"
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs text-[#F4F7F6] outline-none font-['JetBrains_Mono'] transition-all ${
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs text-[#F4F7F6] outline-none font-mono transition-all ${
                   touched.email && errors.email
                     ? "border-red-500/70 bg-red-500/10 focus:ring-2 focus:ring-red-500/20"
                     : "border-white/[0.08] bg-[#242D42] focus:border-[#7DA49F] focus:ring-2 focus:ring-[#7DA49F]/20"
@@ -289,7 +289,7 @@ export default function DoctorFormModal({
                 onChange={(e) => handleChange("phone", e.target.value)}
                 onBlur={() => handleBlur("phone")}
                 placeholder="+966 50 123 4567"
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs text-[#F4F7F6] outline-none font-['JetBrains_Mono'] transition-all ${
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs text-[#F4F7F6] outline-none font-mono transition-all ${
                   touched.phone && errors.phone
                     ? "border-red-500/70 bg-red-500/10 focus:ring-2 focus:ring-red-500/20"
                     : "border-white/[0.08] bg-[#242D42] focus:border-[#7DA49F] focus:ring-2 focus:ring-[#7DA49F]/20"

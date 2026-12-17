@@ -1,9 +1,62 @@
 <!doctype html>
-<html lang="<!-- figma:lang -->">
+<html lang="ar" dir="rtl" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>دراستي</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f0e6" />
+    <meta
+      name="description"
+      content="منصة المصادر الأكاديمية: تصفح الأقسام والمستويات والترمات والمواد، والوصول إلى المحاضرات والمراجع والملفات الجامعية."
+    />
+    <title>منصة المصادر الأكاديمية | University Academic Resource Platform</title>
+    <script>
+      /*
+       * Pre-paint theme bootstrap. Mirrors `resolveTheme` in
+       * `src/services/theme.ts` (explicit preference → OS → light) so the first
+       * frame already matches. React takes over as the only runtime writer
+       * once `ThemeProvider` mounts.
+       */
+      (function () {
+        try {
+          var stored = null;
+          try {
+            stored = window.localStorage.getItem('theme');
+          } catch (storageError) {
+            stored = null;
+          }
+
+          var theme;
+          if (stored === 'light' || stored === 'dark') {
+            theme = stored;
+          } else {
+            var prefersDark = false;
+            try {
+              prefersDark =
+                typeof window.matchMedia === 'function' &&
+                window.matchMedia('(prefers-color-scheme: dark)').matches;
+            } catch (mediaError) {
+              prefersDark = false;
+            }
+            theme = prefersDark ? 'dark' : 'light';
+          }
+
+          var root = document.documentElement;
+          root.setAttribute('data-theme', theme);
+          root.style.colorScheme = theme;
+
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute(
+              'content',
+              theme === 'dark' ? '#14140f' : '#f4f0e6',
+            );
+          }
+        } catch (error) {
+          /* Light is the CSS default; nothing else is required. */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

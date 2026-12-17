@@ -1,16 +1,5 @@
 import { useState } from "react";
-import {
-  Search,
-  Download,
-  Filter,
-  Trash2,
-  Plus,
-  Edit3,
-  ChevronRight,
-  ChevronLeft,
-  Loader2,
-  UserCheck,
-} from "lucide-react";
+import { Inbox, Pencil, Plus, Trash2 } from "lucide-react";
 import type { AdminView } from "../../../types/app";
 import type { SemesterEntity } from "../../../types/api";
 import { adminNavItems } from "../../../constants/adminNav";
@@ -21,6 +10,15 @@ import { useSemesters } from "../../../hooks/useSemesters";
 import { useDoctors } from "../../../hooks/useDoctors";
 import { useCourseOfferings } from "../../../hooks/useCourseOfferings";
 import { useCourseDoctors } from "../../../hooks/useCourseDoctors";
+import { Alert } from "../../../ui/Alert";
+import { Badge } from "../../../ui/Badge";
+import { Button } from "../../../ui/Button";
+import { EmptyState } from "../../../ui/EmptyState";
+import { IconButton } from "../../../ui/IconButton";
+import { PageHeader } from "../../../ui/PageHeader";
+import { SearchInput } from "../../../ui/SearchInput";
+import { Spinner } from "../../../ui/Spinner";
+import { Table } from "../../../ui/Table";
 
 export interface AdminTableViewProps {
   view: AdminView;
@@ -28,25 +26,6 @@ export interface AdminTableViewProps {
   onEdit: (row: string[]) => void;
   onDelete: (id: string, name?: string) => void;
 }
-
-const staticTableData: Record<string, { headers: string[]; rows: string[][] }> =
-  {
-    levels: {
-      headers: [
-        "المعرف",
-        "المستوى",
-        "القسم",
-        "عدد المواد",
-        "عدد الطلاب",
-        "الحالة",
-        "الإجراءات",
-      ],
-      rows: [
-        ["1", "السنة الأولى", "علوم حاسوب", "8", "280", "نشط", ""],
-        ["2", "السنة الثانية", "علوم حاسوب", "10", "245", "نشط", ""],
-      ],
-    },
-  };
 
 /**
  * Resolves a semester by display name only when the match is unambiguous.
@@ -73,8 +52,6 @@ export function AdminTableView({
   onDelete,
 }: AdminTableViewProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [allChecked, setAllChecked] = useState(false);
 
   const {
     departments,
@@ -108,7 +85,7 @@ export function AdminTableView({
     error: courseDocError,
   } = useCourseDoctors();
 
-  // تجهيز البيانات لجميع الجداول مع اعتماد المعرف كـ row[0] دائماً
+  // Data preparation is unchanged from the legacy table: rows remain string[][].
   const data = (() => {
     if (view === "departments") {
       return {
@@ -161,7 +138,7 @@ export function AdminTableView({
           return [
             String(l.level_id),
             levelTitle,
-            String(l.level_number ?? "1"),
+            String(l.level_number ?? ""),
             deptName,
             "",
           ];
@@ -175,36 +152,34 @@ export function AdminTableView({
           "المعرف",
           "اسم الترم",
           "رقم الترم",
-          "العام الجامعي",
-          "المستوى",
+          "السنة الأكاديمية",
+          "المستوى / القسم",
           "الإجراءات",
         ],
         rows: semesters.map((s) => {
-          const semesterTitle =
-            s.name ||
-            (s.semester_number ? `الفصل الدراسي ${s.semester_number}` : "#");
+          const matchedLevel = levels.find(
+            (level) => level.level_id === s.level_id,
+          );
+          const matchedDept = matchedLevel
+            ? departments.find(
+                (department) =>
+                  department.department_id === matchedLevel.department_id,
+              )
+            : undefined;
 
-          const matchedLevel =
-            s.level || levels.find((lvl: any) => lvl.level_id === s.level_id);
-
-          const baseLevelName =
-            matchedLevel?.name ||
-            s.level_name ||
-            (matchedLevel?.level_number
-              ? `المستوى ${matchedLevel.level_number}`
-              : `مستوى #${s.level_id}`);
-
+          const levelName = matchedLevel?.name || s.level_name || "";
           const deptName =
-            matchedLevel?.department?.name ||
+            matchedDept?.name ||
+            matchedLevel?.department_name ||
             s.department_name ||
-            departments.find(
-              (d: any) => d.department_id === matchedLevel?.department_id,
-            )?.name ||
             "";
+          const levelWithDept =
+            levelName && deptName
+              ? `${levelName} (${deptName})`
+              : levelName || deptName || "—";
 
-          const levelWithDept = deptName
-            ? `${baseLevelName} (${deptName})`
-            : baseLevelName;
+          const semesterTitle =
+            s.name || (s.semester_number ? `الترم ${s.semester_number}` : "#");
 
           return [
             String(s.semester_id),
@@ -231,14 +206,14 @@ export function AdminTableView({
           "الإجراءات",
         ],
         rows: assignments.map((item) => [
-          String(item.course_doctor_id), // row[0]: المعرف المخفي للحذف والتعديل
-          item.doctor_name, // row[1]
-          item.course_name, // row[2]
-          item.course_code || "—", // row[3]
-          item.department_name, // row[4]
-          item.level_name, // row[5]
-          item.semester_name, // row[6]
-          "", // row[7]: أزرار الإجراءات
+          String(item.course_doctor_id),
+          item.doctor_name,
+          item.course_name,
+          item.course_code || "—",
+          item.department_name,
+          item.level_name,
+          item.semester_name,
+          "",
         ]),
       };
     }
@@ -306,12 +281,10 @@ export function AdminTableView({
       };
     }
 
-    return (
-      staticTableData[view] ?? {
-        headers: ["المعرف", "الاسم", "الحالة", "الإجراءات"],
-        rows: [],
-      }
-    );
+    return {
+      headers: ["المعرف", "الاسم", "الحالة", "الإجراءات"],
+      rows: [] as string[][],
+    };
   })();
 
   const labelMap: Record<string, string> = {
@@ -326,37 +299,39 @@ export function AdminTableView({
     course_doctors: "إسناد مادة لدكتور",
   };
 
+  const descriptionMap: Record<string, string> = {
+    departments: "عرض وإدارة الأقسام الأكاديمية وهياكلها.",
+    levels: "عرض وإدارة المستويات الدراسية وربطها بالأقسام.",
+    semesters: "عرض وإدارة الترمات الدراسية وسنواتها الأكاديمية.",
+    courses: "عرض وإدارة المقررات ورموزها وساعاتها المعتمدة.",
+    doctors: "عرض وإدارة بيانات الكادر الأكاديمي.",
+    course_doctors: "مراجعة إسناد المقررات إلى الدكاترة.",
+    course_offerings: "عرض المقررات المطروحة في الترمات.",
+    system_admins: "إدارة حسابات مدراء النظام.",
+    content_managers: "إدارة حسابات مدراء المحتوى.",
+  };
+
+  const isUnsupported =
+    view === "system_admins" || view === "content_managers";
+  const supportsAdd = !isUnsupported;
+
+  const pageTitle =
+    adminNavItems.find((item) => item.id === view)?.label ??
+    labelMap[view] ??
+    "السجل";
+
   const getButtonText = () => {
     if (view === "course_offerings") return "طرح مقرر في ترم";
     return `إضافة ${labelMap[view] ?? "عنصر"}`;
   };
 
-  const roleColors: Record<string, string> = {
-    "مالك النظام (Owner)":
-      "bg-purple-500/20 text-purple-300 border border-purple-500/40",
-    "مدير النظام (Admin)":
-      "bg-blue-500/20 text-blue-300 border border-blue-500/40",
-    "مدير محتوى (Content Manager)":
-      "bg-[#7DA49F]/20 text-[#7DA49F] border border-[#7DA49F]/40",
-  };
-
   const filtered = data.rows.filter((row) =>
-    row.some((c) =>
-      c != null
-        ? String(c).toLowerCase().includes(searchTerm.toLowerCase())
+    row.some((cell) =>
+      cell != null
+        ? String(cell).toLowerCase().includes(searchTerm.toLowerCase())
         : false,
     ),
   );
-
-  const toggleAll = () => {
-    if (allChecked) {
-      setSelected(new Set());
-      setAllChecked(false);
-    } else {
-      setSelected(new Set(filtered.map((_, i) => i)));
-      setAllChecked(true);
-    }
-  };
 
   const isLoading =
     (view === "departments" && isDeptLoading) ||
@@ -384,247 +359,203 @@ export function AdminTableView({
                   ? courseDocError
                   : null;
 
+  const displayHeaders = data.headers.filter(
+    (header) =>
+      header !== "المعرف" &&
+      header !== "ID" &&
+      header !== "id" &&
+      header !== "الإجراءات",
+  );
+
+  const titleIndex = view === "courses" ? 2 : 1;
+
+  const renderCell = (cell: string) => {
+    if (cell === "نشط") {
+      return <Badge variant="success">نشط</Badge>;
+    }
+    if (!cell) return "—";
+    return (
+      <span className="block max-w-[18rem] truncate" title={cell}>
+        {cell}
+      </span>
+    );
+  };
+
+  const renderActions = (row: string[], compact = false) => (
+    <div
+      className={
+        compact
+          ? "flex flex-wrap items-center gap-2"
+          : "flex items-center justify-end gap-1"
+      }
+    >
+      <IconButton
+        label="تعديل"
+        size="sm"
+        onClick={() => onEdit(row)}
+        disabled={view === "course_offerings"}
+        title={
+          view === "course_offerings"
+            ? "التعديل غير متاح حتى تعيد واجهة الـ API معرف المقرر ومعرف الترم"
+            : "تعديل"
+        }
+      >
+        <Pencil className="h-4 w-4" aria-hidden="true" />
+      </IconButton>
+      <IconButton
+        label="حذف"
+        size="sm"
+        onClick={() => onDelete(row[0], row[1])}
+        className="text-error hover:bg-error-tint hover:text-error"
+      >
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
+      </IconButton>
+    </div>
+  );
+
   return (
-    <div className="space-y-4 fade-in">
-      {view === "course_offerings" && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-200">
-          تعديل طرح المقرر معطّل مؤقتاً: واجهة الـ API لا تعيد معرف المقرر
-          ومعرف الترم، ولا يمكن اشتقاقهما من الأسماء بأمان. الإنشاء والحذف
-          وإسناد الدكاترة تعمل كما هي.
-        </div>
-      )}
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="السجل الأكاديمي"
+        title={pageTitle}
+        actions={
+          supportsAdd ? (
+            <Button
+              type="button"
+              onClick={onAdd}
+              leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+            >
+              {getButtonText()}
+            </Button>
+          ) : undefined
+        }
+      />
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative">
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#899C9A]" />
-            <input
+      <p className="max-w-2xl text-base leading-relaxed text-ink-2">
+        {descriptionMap[view] ?? "عرض وإدارة عناصر السجل الأكاديمي."}
+      </p>
+
+      {isUnsupported ? (
+        <EmptyState
+          icon={<Inbox className="h-6 w-6" aria-hidden="true" />}
+          title="هذه الصفحة غير متاحة بعد"
+          description="لم تُربط إدارة حسابات النظام أو المحتوى بواجهة API بعد. لا تتوفر إجراءات إضافة أو تعديل من هذه الشاشة."
+        />
+      ) : (
+        <>
+          <div className="flex flex-col gap-3 border-y border-line py-3 sm:flex-row sm:items-center sm:justify-between">
+            <SearchInput
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={`بحث في ${adminNavItems.find((n) => n.id === view)?.label || "العناصر"}...`}
-              className="w-72 rounded-xl border border-white/[0.07] bg-[#323D59] pr-10 pl-4 py-2 text-xs text-[#F4F7F6] placeholder-[#AABCAF]/70 outline-none transition-all focus:border-[#899C9A] focus:ring-2 focus:ring-[#899C9A]/25"
+              onChange={setSearchTerm}
+              placeholder={`بحث في ${pageTitle}...`}
+              containerClassName="sm:max-w-md"
             />
+            <div className="flex items-center gap-2 text-base text-ink-3">
+              <Badge variant="neutral" className="tabular-nums">
+                {filtered.length}
+              </Badge>
+              <span>من أصل</span>
+              <span className="font-mono tabular-nums">{data.rows.length}</span>
+              <span>عنصراً</span>
+            </div>
           </div>
 
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-xl border border-white/[0.07] bg-[#323D59] px-3.5 py-2 text-xs font-bold text-[#F4F7F6] transition-colors hover:bg-[#3B4868] cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5 text-[#899C9A]" />
-            <span>تصدير CSV</span>
-          </button>
+          {currentError ? (
+            <Alert tone="error" title="تعذر تحميل البيانات">
+              {currentError}
+            </Alert>
+          ) : isLoading ? (
+            <div className="border border-line bg-surface">
+              <Spinner label="جارٍ تحميل السجل…" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              icon={<Inbox className="h-6 w-6" aria-hidden="true" />}
+              title={searchTerm ? "لا توجد نتائج مطابقة" : "لا توجد عناصر لعرضها"}
+              description={
+                searchTerm
+                  ? "عدّل كلمة البحث أو امسحها لعرض كامل السجل."
+                  : "ابدأ بإضافة أول عنصر إلى هذا السجل."
+              }
+            />
+          ) : (
+            <>
+              {/* Desktop catalogue */}
+              <div className="hidden lg:block">
+                <Table
+                  caption={pageTitle}
+                  columns={[
+                    {
+                      key: "id",
+                      header: "المعرف",
+                      className: "w-16",
+                    },
+                    ...displayHeaders.map((header, index) => ({
+                      key: `field-${index}`,
+                      header,
+                      align:
+                        header.includes("عدد") || header.includes("رقم")
+                          ? ("end" as const)
+                          : ("start" as const),
+                    })),
+                    {
+                      key: "actions",
+                      header: "الإجراءات",
+                      align: "end" as const,
+                    },
+                  ]}
+                  rows={filtered.map((row) => [
+                    <span className="font-mono text-xs text-ink-3">
+                      {row[0]}
+                    </span>,
+                    ...row.slice(1, -1).map((cell) => renderCell(cell)),
+                    renderActions(row),
+                  ])}
+                  getRowKey={(_, index) => filtered[index]?.[0] ?? index}
+                />
+              </div>
 
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-xl border border-white/[0.07] bg-[#323D59] px-3.5 py-2 text-xs font-bold text-[#F4F7F6] transition-colors hover:bg-[#3B4868] cursor-pointer"
-          >
-            <Filter className="h-3.5 w-3.5 text-[#899C9A]" />
-            <span>فلتر</span>
-          </button>
-
-          {selected.size > 0 && (
-            <button
-              type="button"
-              onClick={() => onDelete(`${selected.size} عناصر`)}
-              className="flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/20 px-3.5 py-2 text-xs font-bold text-red-300 transition-colors hover:bg-red-500/30 cursor-pointer"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>حذف ({selected.size})</span>
-            </button>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={onAdd}
-          className="flex items-center gap-2 rounded-xl bg-[#899C9A] px-4 py-2.5 text-xs font-black text-[#1D263B] shadow-md transition-all hover:bg-[#AABCAF] hover:scale-[1.02] active:scale-95 cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          <span>{getButtonText()}</span>
-        </button>
-      </div>
-
-      {/* Table Container */}
-      <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#323D59] shadow-xl backdrop-blur-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-right text-sm">
-            <thead className="border-b border-white/[0.06] bg-[#242D42]/90 text-xs font-bold text-[#AABCAF] uppercase tracking-wider">
-              <tr>
-                <th className="px-4 py-4 w-12 text-center">
-                  <input
-                    type="checkbox"
-                    checked={allChecked}
-                    onChange={toggleAll}
-                    className="h-4 w-4 rounded border-white/20 bg-[#242D42] text-[#899C9A] focus:ring-[#899C9A] cursor-pointer"
-                  />
-                </th>
-                {data.headers.map((h, i) => {
-                  if (h === "المعرف" || h === "ID" || h === "id") return null;
-
-                  return (
-                    <th key={i} className="px-6 py-4 whitespace-nowrap">
-                      {h}
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.06]">
-              {isLoading ? (
-                <tr>
-                  <td
-                    colSpan={data.headers.length + 1}
-                    className="py-12 text-center text-xs text-[#AABCAF]"
-                  >
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin text-[#899C9A]" />
-                      <span>جاري التحميل...</span>
+              {/* Mobile / tablet record list */}
+              <ul className="divide-y divide-line border-y border-line lg:hidden">
+                {filtered.map((row) => (
+                  <li key={row[0]} className="py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs text-ink-3">
+                          #{row[0]}
+                        </p>
+                        <h3 className="mt-1 text-base font-medium text-ink">
+                          {row[titleIndex] || "—"}
+                        </h3>
+                      </div>
+                      {row.includes("نشط") && <Badge variant="success">نشط</Badge>}
                     </div>
-                  </td>
-                </tr>
-              ) : currentError ? (
-                <tr>
-                  <td
-                    colSpan={data.headers.length + 1}
-                    className="py-12 text-center text-xs text-red-400"
-                  >
-                    {currentError}
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((row, ri) => (
-                  <tr
-                    key={ri}
-                    className={`transition-colors hover:bg-white/[0.04] ${
-                      selected.has(ri) ? "bg-[#899C9A]/15" : ""
-                    }`}
-                  >
-                    <td className="px-4 py-4 text-center">
-                      <input
-                        type="checkbox"
-                        checked={selected.has(ri)}
-                        onChange={() => {
-                          const s = new Set(selected);
-                          if (s.has(ri)) s.delete(ri);
-                          else s.add(ri);
-                          setSelected(s);
-                        }}
-                        className="h-4 w-4 rounded border-white/20 bg-[#242D42] text-[#899C9A] focus:ring-[#899C9A] cursor-pointer"
-                      />
-                    </td>
 
-                    {row.map((cell, ci) => {
-                      if (ci === 0) return null;
-
-                      if (ci === row.length - 1) {
+                    <dl className="mt-3 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-base">
+                      {displayHeaders.map((header, index) => {
+                        const cellIndex = index + 1;
+                        if (cellIndex === titleIndex) return null;
+                        const value = row[cellIndex];
+                        if (!value) return null;
                         return (
-                          <td
-                            key={ci}
-                            className="px-6 py-4 text-xs font-semibold text-[#F4F7F6] whitespace-nowrap"
-                          >
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => onEdit(row)}
-                                disabled={view === "course_offerings"}
-                                title={
-                                  view === "course_offerings"
-                                    ? "التعديل غير متاح حتى تعيد واجهة الـ API معرف المقرر ومعرف الترم"
-                                    : undefined
-                                }
-                                className={`flex items-center gap-1 rounded-lg border border-white/[0.07] bg-[#242D42] px-2.5 py-1 text-xs font-bold text-[#AABCAF] transition-colors ${
-                                  view === "course_offerings"
-                                    ? "cursor-not-allowed opacity-40"
-                                    : "hover:border-[#899C9A] hover:bg-[#3B4868] hover:text-white cursor-pointer"
-                                }`}
-                              >
-                                <Edit3 className="h-3.5 w-3.5 text-[#899C9A]" />
-                                <span>تعديل</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onDelete(row[0], row[1])}
-                                className="flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-xs font-bold text-red-300 transition-colors hover:bg-red-500/25 cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          </td>
+                          <div key={header} className="contents">
+                            <dt className="text-ink-3">{header}</dt>
+                            <dd className="min-w-0 text-ink">
+                              <span className="block break-words">{value}</span>
+                            </dd>
+                          </div>
                         );
-                      }
+                      })}
+                    </dl>
 
-                      return (
-                        <td
-                          key={ci}
-                          className="px-6 py-4 text-xs font-semibold text-[#F4F7F6] whitespace-nowrap"
-                        >
-                          {cell === "نشط" ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-[#899C9A]/20 border border-[#899C9A]/40 px-2.5 py-0.5 text-[11px] font-bold text-[#F4F7F6]">
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#899C9A]" />
-                              نشط
-                            </span>
-                          ) : roleColors && roleColors[cell] ? (
-                            <span
-                              className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold ${roleColors[cell]}`}
-                            >
-                              {cell}
-                            </span>
-                          ) : view === "course_offerings" &&
-                            ci === 5 &&
-                            cell !== "—" ? (
-                            <span className="inline-flex items-center gap-1.5 text-[#F4F7F6]">
-                              <UserCheck className="h-3.5 w-3.5 text-[#899C9A]" />
-                              <span>{cell}</span>
-                            </span>
-                          ) : (
-                            cell
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination Footer */}
-        <div className="flex items-center justify-between border-t border-white/[0.06] px-6 py-4">
-          <span className="text-xs font-semibold text-[#AABCAF]">
-            عرض {filtered.length} من أصل {data.rows.length} عنصر
-          </span>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.07] bg-[#323D59] text-[#AABCAF] hover:bg-[#3B4868] hover:text-white cursor-pointer"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-            {[1, 2, 3].map((p) => (
-              <button
-                type="button"
-                key={p}
-                className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  p === 1
-                    ? "bg-[#899C9A] text-[#1D263B] shadow-sm"
-                    : "border border-white/[0.07] bg-[#323D59] text-[#AABCAF] hover:bg-[#3B4868] hover:text-white"
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.07] bg-[#323D59] text-[#AABCAF] hover:bg-[#3B4868] hover:text-white cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </div>
+                    <div className="mt-3">{renderActions(row, true)}</div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -1,23 +1,24 @@
 import { useState, lazy, Suspense, useCallback } from "react";
 import StudentNavbar from "../../Components/StudentNavbar";
 import type { NavState } from "../../types/app";
+import { useTheme } from "../../hooks/useTheme";
+import { Spinner } from "../../ui/Spinner";
+import { cn } from "../../ui/cn";
 
 export type { NavState } from "../../types/app";
 
 const HomeScreen = lazy(() => import("../../Components/screens/HomeScreen"));
 const DepartmentScreen = lazy(
-  () => import("../../Components/screens/DepartmentScreen")
+  () => import("../../Components/screens/DepartmentScreen"),
 );
 const LevelScreen = lazy(() => import("../../Components/screens/LevelScreen"));
 const SemesterScreen = lazy(
-  () => import("../../Components/screens/SemesterScreen")
+  () => import("../../Components/screens/SemesterScreen"),
 );
 const CoursesScreen = lazy(
-  () => import("../../Components/screens/CoursesScreen")
+  () => import("../../Components/screens/CoursesScreen"),
 );
-const CourseDetailScreen = lazy(
-  () => import("./screens/CourseDetailScreen")
-);
+const CourseDetailScreen = lazy(() => import("./screens/CourseDetailScreen"));
 
 export interface StudentAppProps {
   onSwitchAdmin: () => void;
@@ -27,12 +28,7 @@ export interface StudentAppProps {
 function ScreenLoader() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
-      <div className="text-center">
-        <div className="loading-spinner mx-auto mb-3" />
-        <div className="text-xs font-medium text-[var(--text-muted)]">
-          جاري التحميل...
-        </div>
-      </div>
+      <Spinner label="جارٍ التحميل…" />
     </div>
   );
 }
@@ -42,6 +38,7 @@ export default function StudentApp({
   onLogout,
 }: StudentAppProps) {
   const [nav, setNav] = useState<NavState>({ screen: "home" });
+  const { theme } = useTheme();
 
   const navigate = useCallback((state: NavState) => setNav(state), []);
 
@@ -66,8 +63,9 @@ export default function StudentApp({
 
   return (
     <div
-      className="flex min-h-screen flex-col bg-[var(--bg-base)] text-right"
       dir="rtl"
+      lang="ar"
+      className="flex min-h-screen flex-col bg-canvas font-arabic text-start text-ink"
     >
       <StudentNavbar
         nav={nav}
@@ -75,7 +73,15 @@ export default function StudentApp({
         onSwitchAdmin={onSwitchAdmin}
         onLogout={onLogout}
       />
-      <main className="w-full flex-1 min-h-[calc(100vh-65px)]">
+      {/* Transitional backdrop: the WU-2/WU-3 screens still use hard-coded
+          light text, so keep the content viewport dark in light mode until
+          those screens are migrated to R0 tokens. */}
+      <main
+        className={cn(
+          "min-h-[calc(100vh-4rem)] w-full flex-1",
+          theme === "light" ? "bg-ink" : "bg-canvas",
+        )}
+      >
         <Suspense fallback={<ScreenLoader />}>{renderScreen()}</Suspense>
       </main>
     </div>

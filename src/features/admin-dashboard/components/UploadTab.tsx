@@ -35,7 +35,7 @@ export function UploadTab({
             <Upload className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-['Outfit'] text-lg font-bold text-[#F8FAFC]">
+            <h3 className="font-display text-lg font-bold text-[#F8FAFC]">
               {tx.admin.uploadResource}
             </h3>
             <p className="text-xs font-semibold text-[#A5B4BF]">
@@ -110,7 +110,7 @@ export function UploadTab({
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7DA49F]/20 text-[#7DA49F] border border-[#7DA49F]/30 mb-3">
             <Upload className="h-7 w-7" />
           </div>
-          <p className="font-['Outfit'] text-base font-bold text-[#F8FAFC]">
+          <p className="font-display text-base font-bold text-[#F8FAFC]">
             {lang === "ar"
               ? "اسحب وأفلت الملفات هنا"
               : "Drag & drop your files here"}
@@ -137,7 +137,7 @@ export function UploadTab({
             />
           </label>
 
-          <p className="mt-4 font-['JetBrains_Mono'] text-[11px] font-semibold text-[#A5B4BF]">
+          <p className="mt-4 font-mono text-[11px] font-semibold text-[#A5B4BF]">
             PDF, DOCX, PPTX, ZIP •{" "}
             {lang === "ar"
               ? "الحد الأقصى 50 ميغابايت لكل ملف"

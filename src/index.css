@@ -1,78 +1,291 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+/* ============================================================================
+   Editorial Academic Archive — R0 foundations
+   ----------------------------------------------------------------------------
+   Warm-paper canvas, ink typography, Prussian accent, hairline structure.
+   Light is the design-system default; dark tokens live under [data-theme].
+   Legacy tokens are retained unchanged so existing screens keep rendering
+   until the R2–R6 migrations move them onto the new tokens.
+   ========================================================================== */
+
 @import 'tailwindcss';
 
-/* ─── Tailwind v4 Theme Tokens ─────────────────────────────────────── */
-@theme {
-  --color-gulf: #242D42;
-  --color-gulf-deep: #1E2638;
-  --color-gulf-surface: #323D59;
-  --color-indigo: #323D59;
-  --color-indigo-elevated: #3B4868;
-  --color-slate-custom: #4A5775;
-  --color-provence: #7DA49F;
-  --color-foggy: #9DBFB8;
+/* ─── Self-hosted typefaces (SIL Open Font License) ─────────────────────────
+   IBM Plex Sans is variable (400–700). IBM Plex Sans Arabic, IBM Plex Mono
+   and Fraunces are served per weight / as variable. Arabic and Latin subsets
+   are kept separate so each locale downloads only what it needs.
+   ------------------------------------------------------------------------- */
 
-  --color-bg-base: #242D42;
-  --color-bg-surface: #323D59;
-  --color-bg-card: #323D59;
-  --color-bg-elevated: #3B4868;
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./assets/fonts/plex-sans-var.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('./assets/fonts/plex-arabic-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('./assets/fonts/plex-arabic-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('./assets/fonts/plex-arabic-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('./assets/fonts/plex-arabic-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./assets/fonts/plex-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./assets/fonts/plex-mono-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('./assets/fonts/fraunces-var.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ─── Tailwind theme: typography, motion ────────────────────────────────────
+   Font utilities generated here: font-sans, font-arabic, font-display,
+   font-mono, ease-editorial.
+   ------------------------------------------------------------------------- */
+
+@theme {
+  --font-sans:
+    'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+  --font-arabic:
+    'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, system-ui,
+    'Segoe UI', sans-serif;
+  --font-display:
+    'Fraunces', 'IBM Plex Sans Arabic', Georgia, 'Times New Roman', serif;
+  --font-mono:
+    'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, SFMono-Regular,
+    Menlo, monospace;
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Shared control geometry (distinct from the legacy --radius-* scale, which
+     existing screens still consume). */
+  --radius-panel: 2px;
+  --radius-control: 4px;
+  --radius-pop: 6px;
+}
+
+/* ─── Theme tokens ─────────────────────────────────────────────────────────
+   Light is the default. Dark is opt-in via [data-theme='dark'] on <html>.
+   ------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  /* Canvas & surfaces (60 / 30) */
+  --canvas: #f4f0e6;
+  --canvas-deep: #ede7d9;
+  --surface: #fbf8f1;
+  --surface-2: #f3eee3;
+
+  /* Ink */
+  --ink: #1b1a17;
+  --ink-2: #4a463d;
+  --ink-3: #6b6558;
+
+  /* Structure */
+  --line: #d8d1c0;
+  --line-strong: #c3bba7;
+
+  /* Accent (10) — Board Ink */
+  --accent: #123b56;
+  --accent-hover: #0c2c42;
+  --accent-tint: #e2eaef;
+  --on-accent: #f8f5ec;
+
+  /* Semantic */
+  --success: #1e6b45;
+  --success-tint: #e3f0e8;
+  --warning: #7a5200;
+  --warning-tint: #f5ebd6;
+  --error: #a32020;
+  --error-tint: #f6e3e1;
+  --info: #355f7a;
+  --info-tint: #e4edf2;
+
+  /* Interaction */
+  --focus-ring: #123b56;
+  --focus-offset: 2px;
+  --overlay: rgba(27, 26, 23, 0.55);
+  --on-error: #fff8f5;
+  --shadow-pop: 0 8px 24px rgba(27, 26, 23, 0.1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: #14140f;
+  --canvas-deep: #0e0e0a;
+  --surface: #1c1c15;
+  --surface-2: #23231b;
+
+  --ink: #f2ede1;
+  --ink-2: #c6bfb0;
+  --ink-3: #948d7e;
+
+  --line: #2e2d25;
+  --line-strong: #45443a;
+
+  --accent: #9ac2db;
+  --accent-hover: #bbd9ec;
+  --accent-tint: #1b2a33;
+  --on-accent: #0e1a20;
+
+  --success: #6dbe8c;
+  --success-tint: #15291e;
+  --warning: #d9a441;
+  --warning-tint: #2a2213;
+  --error: #e0776f;
+  --error-tint: #2c1614;
+  --info: #7fb3cf;
+  --info-tint: #152630;
+
+  --focus-ring: #9ac2db;
+  --focus-offset: 2px;
+  --overlay: rgba(0, 0, 0, 0.65);
+  --on-error: #1a0e0d;
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* Expose the runtime tokens as Tailwind utilities (bg-canvas, text-ink,
+   border-line, text-accent, …). `inline` keeps them bound to the CSS vars so
+   they switch with [data-theme]. */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-canvas-deep: var(--canvas-deep);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-tint: var(--accent-tint);
+  --color-on-accent: var(--on-accent);
+
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-error: var(--error);
+  --color-error-tint: var(--error-tint);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+
+  --color-overlay: var(--overlay);
+  --color-on-error: var(--on-error);
+}
+
+/* ─── Legacy tokens (kept until R2–R6 migrate components) ───────────────────
+   These keep the current dark navy/sage screens rendering exactly as before.
+   Do not add new usage; new work uses the tokens above.
+   ------------------------------------------------------------------------- */
+
+@theme {
+  --color-gulf: #242d42;
+  --color-gulf-deep: #1e2638;
+  --color-gulf-surface: #323d59;
+  --color-indigo: #323d59;
+  --color-indigo-elevated: #3b4868;
+  --color-slate-custom: #4a5775;
+  --color-provence: #7da49f;
+  --color-foggy: #9dbfb8;
+
+  --color-bg-base: #242d42;
+  --color-bg-surface: #323d59;
+  --color-bg-card: #323d59;
+  --color-bg-elevated: #3b4868;
   --color-border-subtle: rgba(255, 255, 255, 0.07);
   --color-border-medium: rgba(255, 255, 255, 0.15);
   --color-border-navbar: rgba(255, 255, 255, 0.06);
-  --color-text-primary: #F8FAFC;
-  --color-text-secondary: #A5B4BF;
-  --color-text-muted: #7A8A9B;
-  --color-accent: #7DA49F;
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #a5b4bf;
+  --color-text-muted: #7a8a9b;
 }
 
-/* ─── Systematic Design Tokens ─────────────────────────────────────── */
 :root {
-  /* 1. Base Canvas */
-  --palette-gulf: #242D42;
-  --bg-base: #242D42;
-  --bg-deep: #1E2638;
-  --background: #242D42;
+  --palette-gulf: #242d42;
+  --bg-base: #242d42;
+  --bg-deep: #1e2638;
+  --background: #242d42;
 
-  /* 2. Elevated Cards / Content Surfaces */
-  --palette-indigo: #323D59;
-  --bg-surface: #323D59;
-  --bg-card: #323D59;
-  --bg-elevated: #3B4868;
+  --palette-indigo: #323d59;
+  --bg-surface: #323d59;
+  --bg-card: #323d59;
+  --bg-elevated: #3b4868;
   --bg-glass: rgba(50, 61, 89, 0.88);
-  --card: #323D59;
+  --card: #323d59;
 
-  /* 3. Borders / Muted Elements */
-  --palette-slate: #4A5775;
+  --palette-slate: #4a5775;
   --border-subtle: rgba(255, 255, 255, 0.07);
   --border-medium: rgba(255, 255, 255, 0.15);
   --border-navbar: rgba(255, 255, 255, 0.06);
-  --border-active: #7DA49F;
+  --border-active: #7da49f;
   --border: rgba(255, 255, 255, 0.07);
   --muted: rgba(255, 255, 255, 0.06);
-  --muted-foreground: #A5B4BF;
+  --muted-foreground: #a5b4bf;
 
-  /* 4. Accent / Interactive (Enriched Sage-Teal) */
-  --palette-provence: #7DA49F;
-  --accent-primary: #7DA49F;
-  --accent-blue: #7DA49F;
-  --accent-blue-light: #9DBFB8;
-  --accent-provence: #7DA49F;
-  --primary: #7DA49F;
-  --primary-foreground: #1E2638;
+  --palette-provence: #7da49f;
+  --accent-primary: #7da49f;
+  --accent-blue: #7da49f;
+  --accent-blue-light: #9dbfb8;
+  --accent-provence: #7da49f;
+  --primary: #7da49f;
+  --primary-foreground: #1e2638;
 
-  /* 5. Highlights / Secondary */
-  --palette-foggy: #9DBFB8;
-  --accent-highlight: #9DBFB8;
-  --accent-cyan: #9DBFB8;
-  --accent-purple: #8B7EC0;
-  --accent-purple-light: #A598D4;
+  --palette-foggy: #9dbfb8;
+  --accent-highlight: #9dbfb8;
+  --accent-cyan: #9dbfb8;
+  --accent-purple: #8b7ec0;
+  --accent-purple-light: #a598d4;
   --secondary: rgba(125, 164, 159, 0.15);
 
-  /* Typography Hierarchy */
-  --text-primary: #F8FAFC;
-  --text-secondary: #A5B4BF;
-  --text-muted: #7A8A9B;
-  --foreground: #F8FAFC;
+  --text-primary: #f8fafc;
+  --text-secondary: #a5b4bf;
+  --text-muted: #7a8a9b;
+  --foreground: #f8fafc;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -83,207 +296,133 @@
   --transition-smooth: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ─── Base ─────────────────────────────────────────────────────────── */
-* {
-  font-family: 'Noto Sans Arabic', 'Inter', sans-serif;
-}
+/* ─── Base ─────────────────────────────────────────────────────────────────
+   Typography is locale-aware: Arabic-first stack when <html lang="ar">.
+   The body uses the editorial canvas; legacy shells set their own surface.
+   ------------------------------------------------------------------------- */
 
 html {
-  direction: rtl;
+  font-family: var(--font-sans);
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  background-color: var(--canvas);
+}
+
+html[lang='ar'] {
+  font-family: var(--font-arabic);
 }
 
 body {
-  background-color: var(--bg-base);
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(125, 164, 159, 0.1), transparent),
-    radial-gradient(ellipse 60% 50% at 85% 100%, rgba(50, 61, 89, 0.35), transparent),
-    radial-gradient(ellipse 50% 50% at 15% 80%, rgba(30, 38, 56, 0.5), transparent);
-  color: var(--text-primary);
+  background-color: var(--canvas);
+  color: var(--ink);
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-/* ─── Scrollbar ────────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
+/* Latin technical strings inside Arabic text must not reorder punctuation. */
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+  unicode-bidi: isolate;
+}
+
+/* ─── Scrollbar (neutral, theme-aware) ──────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(125, 164, 159, 0.35), rgba(50, 61, 89, 0.6));
-  border-radius: 10px;
+  background: var(--line-strong);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, rgba(125, 164, 159, 0.6), rgba(50, 61, 89, 0.9));
+  background: var(--ink-3);
 }
 
-/* ─── Unified 2-Layer System Classes ───────────────────────────────── */
-.unified-navbar {
-  background: rgba(36, 45, 66, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
+/* ─── Retained, in-use utilities ─────────────────────────────────────────── */
 
-.elevated-card {
-  background-color: #323D59;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-.elevated-card:hover {
-  background-color: #3B4868;
-  border-color: rgba(255, 255, 255, 0.15);
-}
-
-/* ─── Glass Card ───────────────────────────────────────────────────── */
-.glass-card {
-  background: var(--bg-glass);
-  backdrop-filter: blur(24px) saturate(1.3);
-  -webkit-backdrop-filter: blur(24px) saturate(1.3);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: 0 8px 32px rgba(30, 38, 56, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-/* ─── Gradient Border ──────────────────────────────────────────────── */
-.gradient-border {
-  position: relative;
-}
-.gradient-border::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, rgba(125, 164, 159, 0.5), rgba(139, 126, 192, 0.3), rgba(157, 191, 184, 0.4));
-  background-size: 200% 200%;
-  animation: gradientShift 4s ease infinite;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-@keyframes gradientShift {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
-/* ─── Cards ────────────────────────────────────────────────────────── */
-.dept-card {
-  transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-color var(--transition-normal);
-  will-change: transform;
-}
-.dept-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 16px 48px rgba(30, 38, 56, 0.5), 0 0 0 1px rgba(125, 164, 159, 0.2);
-}
-
-.popular-card {
-  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
-  will-change: transform;
-}
-.popular-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 20px 60px rgba(30, 38, 56, 0.55), 0 0 0 1px rgba(125, 164, 159, 0.25);
-}
-
-.stat-card {
-  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
-  will-change: transform;
-}
-.stat-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 32px rgba(30, 38, 56, 0.45);
-}
-
-/* ─── File Row ─────────────────────────────────────────────────────── */
-.file-row {
-  transition: background var(--transition-fast), transform var(--transition-fast);
-}
-.file-row:hover {
-  background: rgba(125, 164, 159, 0.08);
-  transform: translateX(-2px);
-}
-
-/* ─── Animations ───────────────────────────────────────────────────── */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .fade-in {
-  animation: fadeIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: fadeIn 0.3s var(--ease-editorial);
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .slide-up {
-  animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.95) translateY(-4px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-.scale-in {
-  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slideUp 0.35s var(--ease-editorial);
 }
 
 .stagger-children > * {
   opacity: 0;
-  animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: fadeIn 0.35s var(--ease-editorial) forwards;
 }
-.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
-.stagger-children > *:nth-child(2) { animation-delay: 50ms; }
-.stagger-children > *:nth-child(3) { animation-delay: 100ms; }
-.stagger-children > *:nth-child(4) { animation-delay: 150ms; }
-.stagger-children > *:nth-child(5) { animation-delay: 200ms; }
-.stagger-children > *:nth-child(6) { animation-delay: 250ms; }
-
-@keyframes glowPulse {
-  0%, 100% { box-shadow: 0 0 4px rgba(125, 164, 159, 0.25); }
-  50% { box-shadow: 0 0 14px rgba(125, 164, 159, 0.45); }
+.stagger-children > *:nth-child(1) {
+  animation-delay: 0ms;
 }
-.glow-pulse {
-  animation: glowPulse 2.5s ease-in-out infinite;
+.stagger-children > *:nth-child(2) {
+  animation-delay: 50ms;
 }
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+.stagger-children > *:nth-child(3) {
+  animation-delay: 100ms;
 }
-.shimmer {
-  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-elevated) 50%, var(--bg-card) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.8s infinite;
+.stagger-children > *:nth-child(4) {
+  animation-delay: 150ms;
+}
+.stagger-children > *:nth-child(5) {
+  animation-delay: 200ms;
+}
+.stagger-children > *:nth-child(6) {
+  animation-delay: 250ms;
 }
 
-@keyframes countUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
-.count-up {
-  animation: countUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+.notif-dropdown {
+  animation: scaleIn 0.18s var(--ease-editorial);
+  transform-origin: top left;
 }
-
-.focus-ring:focus-visible {
-  outline: 2px solid var(--accent-provence);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-
-/* ─── Loading Screen ───────────────────────────────────────────────── */
-.loading-screen {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  background: var(--bg-base);
+:dir(rtl) .notif-dropdown {
+  transform-origin: top right;
 }
 
 @keyframes spinnerRotate {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 .loading-spinner {
   width: 36px;
@@ -294,18 +433,24 @@ body {
   animation: spinnerRotate 0.8s linear infinite;
 }
 
-/* ─── Notification Dropdown ────────────────────────────────────────── */
-.notif-dropdown {
-  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  transform-origin: top left;
+.focus-ring:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
-/* ─── Responsive Navbar ────────────────────────────────────────────── */
-@media (max-width: 768px) {
-  .desktop-nav {
-    display: none !important;
+/* ─── Reduced motion ────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-  .mobile-menu-btn {
-    display: flex !important;
+  .fade-in,
+  .slide-up,
+  .notif-dropdown,
+  .stagger-children > * {
+    animation: none !important;
+  }
+  .stagger-children > * {
+    opacity: 1;
   }
 }

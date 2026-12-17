@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { ArrowRight, Download } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import type { NavState } from "../../../types/app";
 import type { ResourceType } from "../../../types/academic";
 import TopBar from "../../../Components/TopBar";
@@ -11,6 +11,10 @@ import {
 import DoctorSelector from "../components/DoctorSelector";
 import ResourceTabNav, { tabDefs } from "../components/ResourceTabNav";
 import ResourceItemList from "../components/ResourceItemList";
+import { useTheme } from "../../../hooks/useTheme";
+import { Button } from "../../../ui/Button";
+import { PageHeader } from "../../../ui/PageHeader";
+import { cn } from "../../../ui/cn";
 
 export interface CourseDetailScreenProps {
   nav: NavState;
@@ -20,8 +24,9 @@ export interface CourseDetailScreenProps {
 export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
   const [activeTab, setActiveTab] = useState<ResourceType>("lectures");
   const [selectedDoctorId, setSelectedDoctorId] = useState<string | undefined>(
-    nav.doctorId
+    nav.doctorId,
   );
+  const { theme } = useTheme();
 
   // Identify course
   const currentCourseId = nav.course?.id || 1;
@@ -31,7 +36,7 @@ export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
         id: currentCourseId,
         name: nav.course?.name || "برمجة 1",
         nameEn: nav.course?.nameEn || "Programming 1",
-        color: nav.course?.color || "#6B8EC7",
+        color: nav.course?.color || "var(--accent)",
         code: "CS 101",
         rating: 4.8,
         files: 32,
@@ -48,7 +53,7 @@ export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
     return initialDoctors.filter(
       (doc) =>
         currentCourse.doctorIds?.includes(doc.id) ||
-        doc.assignedCourseIds?.includes(currentCourse.id)
+        doc.assignedCourseIds?.includes(currentCourse.id),
     );
   }, [currentCourse]);
 
@@ -61,7 +66,7 @@ export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
   // All resources for this course
   const courseAllResources = useMemo(() => {
     return initialCourseResources.filter(
-      (r) => r.courseId === currentCourse.id
+      (r) => r.courseId === currentCourse.id,
     );
   }, [currentCourse.id]);
 
@@ -120,80 +125,95 @@ export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
     .filter(Boolean)
     .join(" · ");
 
+  const legacyChildSurface = cn(
+    "rounded-panel border border-line",
+    theme === "light" ? "bg-ink" : "bg-canvas",
+  );
+
   return (
-    <div className="w-full">
+    <div className="min-h-[calc(100vh-4rem)] w-full bg-canvas text-ink">
       <TopBar breadcrumbs={breadcrumbsList} />
 
-      <div className="mx-auto max-w-7xl p-6 sm:p-8 space-y-6">
-        {/* Navigation & Header Actions: Back to Courses Button */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => navigate({ ...nav, screen: "courses" })}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#323D59] px-4 py-2 text-xs sm:text-sm font-bold text-[#F8FAFC] shadow-sm transition-all hover:bg-[#3B4868] hover:border-white/20 active:scale-95 cursor-pointer"
-          >
-            <ArrowRight className="h-4 w-4 text-[#7DA49F]" />
-            <span>العودة للمواد الدراسية</span>
-          </button>
-        </div>
-
-        {/* Course Title Header */}
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-black text-[#F8FAFC]">
-              {nav.course?.name || currentCourse.name}
-            </h1>
-            {currentCourse.code && (
-              <span className="font-['JetBrains_Mono'] rounded-lg bg-[#7DA49F]/15 px-2.5 py-0.5 text-xs font-bold text-[#7DA49F] border border-[#7DA49F]/25">
+      <div className="mx-auto max-w-7xl space-y-6 p-6 sm:p-8">
+        <PageHeader
+          eyebrow={
+            currentCourse.code ? (
+              <span className="font-mono text-xs font-medium text-accent">
                 {currentCourse.code}
               </span>
-            )}
-          </div>
-          <p className="text-sm font-medium text-[#A5B4BF]">{subtitleText}</p>
-        </div>
-
-        {/* Doctor Selector Chips & Active Doctor Indicator */}
-        <DoctorSelector
-          courseDoctors={courseDoctors}
-          selectedDoctorId={selectedDoctorId}
-          activeDoctor={activeDoctor}
-          onSelectDoctor={setSelectedDoctorId}
+            ) : undefined
+          }
+          title={nav.course?.name || currentCourse.name}
+          description={subtitleText}
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => navigate({ ...nav, screen: "courses" })}
+              leftIcon={
+                <ArrowLeft
+                  className="h-4 w-4 rtl:-scale-x-100"
+                  aria-hidden="true"
+                />
+              }
+            >
+              العودة للمواد الدراسية
+            </Button>
+          }
         />
 
-        {/* Tabbed Navigation and File Lists */}
-        <div className="flex flex-col md:flex-row gap-6">
+        {/* Compatibility surface for the delegated WU-3B DoctorSelector. */}
+        <div className={cn(legacyChildSurface, "p-4 sm:p-5")}>
+          <DoctorSelector
+            courseDoctors={courseDoctors}
+            selectedDoctorId={selectedDoctorId}
+            activeDoctor={activeDoctor}
+            onSelectDoctor={setSelectedDoctorId}
+          />
+        </div>
+
+        <div className="flex flex-col gap-6 md:flex-row">
           <ResourceTabNav
             activeTab={activeTab}
             onSelectTab={setActiveTab}
             tabCounts={tabCounts}
           />
 
-          <main className="flex-1 min-w-0">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold text-[#F8FAFC]">
+          <section
+            aria-labelledby="resource-category-heading"
+            className="min-w-0 flex-1 space-y-4"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0">
+                <h2
+                  id="resource-category-heading"
+                  className="font-display text-xl font-semibold leading-snug text-ink sm:text-2xl"
+                >
                   {tabDefs.find((t) => t.id === activeTab)?.label}
                 </h2>
-                <p className="text-xs font-semibold text-[#A5B4BF]">
+                <p className="mt-1 text-base text-ink-2">
                   {activeDoctor
                     ? `الملفات الخاصة بـ ${activeDoctor.name}`
                     : `جميع ملفات ${nav.course?.name || currentCourse.name}`}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => alert("جاري تجهيز حزمة الملفات للتحميل...")}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#7DA49F]/30 bg-[#323D59] px-3.5 py-2 text-xs font-bold text-[#F8FAFC] transition-all hover:bg-[#3B4868] hover:border-[#7DA49F]/50 cursor-pointer shadow-sm active:scale-95"
-                >
-                  <Download className="h-3.5 w-3.5 text-[#7DA49F]" />
-                  <span>تحميل كل ملفات هذا القسم</span>
-                </button>
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  alert("جاري تجهيز حزمة الملفات للتحميل...")
+                }
+                leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
+              >
+                تحميل كل ملفات هذا القسم
+              </Button>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.07] bg-[#323D59] p-6 shadow-xl">
+            {/* Compatibility surface for the delegated WU-3D ResourceItemList. */}
+            <div className={cn(legacyChildSurface, "p-4 sm:p-6")}>
               <ResourceItemList
                 activeTab={activeTab}
                 resources={tabResources}
@@ -201,7 +221,7 @@ export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
                 onResetDoctorFilter={() => setSelectedDoctorId(undefined)}
               />
             </div>
-          </main>
+          </section>
         </div>
       </div>
     </div>

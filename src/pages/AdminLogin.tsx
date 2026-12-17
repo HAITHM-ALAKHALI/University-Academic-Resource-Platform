@@ -1,10 +1,18 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { apiClient } from "../services/api"; // تأكد من صحة مسار ملف axios apiClient لديك
+import { ArrowRight, GraduationCap, Moon, Sun } from "lucide-react";
+import { apiClient } from "../services/api";
 import { setAuthData } from "../services/authStorage";
 import { interpretLoginResponse } from "../services/normalize/auth";
 import type { LoginResponseWire } from "../services/normalize/auth";
 import type { AuthenticatedUser, ApiErrorResponse } from "../types/api";
+import { t } from "../data";
+import { Alert } from "../ui/Alert";
+import { Button } from "../ui/Button";
+import { Field } from "../ui/Field";
+import { IconButton } from "../ui/IconButton";
+import { Input } from "../ui/Input";
+import { useTheme } from "../hooks/useTheme";
 
 export interface AdminLoginProps {
   onLoginSuccess?: (user: AuthenticatedUser) => void;
@@ -19,6 +27,8 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { theme, toggleTheme } = useTheme();
+  const tx = t.ar;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,70 +87,152 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
   };
 
   return (
-    <div
-      className="min-h-screen bg-[#1E293B] flex items-center justify-center p-4"
-      dir="rtl"
-    >
-      <div className="w-full max-w-md bg-[#2B354F] p-8 rounded-2xl shadow-2xl border border-slate-700/50">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-[#7DA49F]">
-            تسجيل دخول المشرف
-          </h2>
-          {onBackToHome && (
-            <button
-              type="button"
-              onClick={onBackToHome}
-              className="text-xs text-slate-400 hover:text-white transition cursor-pointer border-0 bg-transparent"
+    <div className="flex min-h-screen flex-col bg-canvas text-ink" dir="rtl">
+      <header className="border-b border-line">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center border border-ink bg-ink text-canvas"
             >
-              ← العودة للرئيسية
-            </button>
-          )}
+              <GraduationCap className="h-[18px] w-[18px]" />
+            </span>
+            <span className="min-w-0 leading-none">
+              <span className="block font-display text-base font-semibold text-ink">
+                دراستي
+              </span>
+              <span className="mt-1 block truncate font-mono text-[10px] text-ink-3">
+                {tx.hero.badge}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <IconButton
+              label={
+                theme === "dark"
+                  ? "التبديل إلى الوضع الفاتح"
+                  : "التبديل إلى الوضع الداكن"
+              }
+              onClick={toggleTheme}
+              size="sm"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </IconButton>
+
+            {onBackToHome && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onBackToHome}
+                leftIcon={
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                }
+              >
+                <span className="hidden sm:inline">العودة للرئيسية</span>
+                <span className="sm:hidden">رجوع</span>
+              </Button>
+            )}
+          </div>
         </div>
+      </header>
 
-        {error && (
-          <div className="mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-xl text-red-300 text-sm text-center">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-sm text-slate-300 mb-1">
-              البريد الإلكتروني
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="admin@example.com"
-              className="w-full px-4 py-2.5 bg-[#1E293B] border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#7DA49F] transition"
-            />
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-16 lg:px-8 lg:py-16">
+        <section aria-labelledby="login-context" className="hidden lg:block">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="h-px w-10 bg-accent" />
+            <span className="font-mono text-[11px] text-accent">
+              لوحة التحكم · دخول مقيّد
+            </span>
           </div>
 
-          <div>
-            <label className="block text-sm text-slate-300 mb-1">
-              كلمة المرور
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              placeholder="••••••••"
-              className="w-full px-4 py-2.5 bg-[#1E293B] border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#7DA49F] transition"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-2 py-3 bg-[#7DA49F] hover:bg-[#688c87] text-[#1E293B] font-bold rounded-xl shadow-lg transition duration-200 disabled:opacity-50 cursor-pointer border-0"
+          <h2
+            id="login-context"
+            className="mt-6 max-w-md font-display text-4xl font-semibold leading-tight text-ink"
           >
-            {loading ? "جاري التحقق..." : "تسجيل الدخول"}
-          </button>
-        </form>
-      </div>
+            {tx.admin.title}
+          </h2>
+
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-2">
+            {tx.admin.subtitle}
+          </p>
+
+          <div className="mt-10 max-w-md border-t border-line pt-4">
+            <p className="font-mono text-[11px] text-ink-3">
+              University Academic Resource Platform
+            </p>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="login-title"
+          className="w-full border border-line bg-surface p-6 sm:p-8"
+        >
+          <h1
+            id="login-title"
+            className="font-display text-2xl font-semibold text-ink"
+          >
+            تسجيل دخول المشرف
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-2">
+            أدخل بيانات الاعتماد الخاصة بحساب المشرف للمتابعة.
+          </p>
+
+          {error && (
+            <Alert tone="error" className="mt-5">
+              {error}
+            </Alert>
+          )}
+
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+            <Field label="البريد الإلكتروني" htmlFor="admin-email" required>
+              <Input
+                id="admin-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                placeholder="admin@example.com"
+              />
+            </Field>
+
+            <Field label="كلمة المرور" htmlFor="admin-password" required>
+              <Input
+                id="admin-password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                placeholder="••••••••"
+              />
+            </Field>
+
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              isLoading={loading}
+            >
+              {loading ? "جاري التحقق..." : "تسجيل الدخول"}
+            </Button>
+          </form>
+        </section>
+      </main>
+
+      <footer className="border-t border-line">
+        <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-ink-3 sm:px-6 lg:px-8">
+          © 2024 AcadResources · جميع الحقوق محفوظة
+        </p>
+      </footer>
     </div>
   );
 };

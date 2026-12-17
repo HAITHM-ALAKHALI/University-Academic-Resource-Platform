@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
-import { X, Loader2 } from "lucide-react";
 import type { DoctorEntity } from "../../../../types/api";
+import { Alert } from "../../../../ui/Alert";
+import { Button } from "../../../../ui/Button";
+import { Dialog } from "../../../../ui/Dialog";
+import { Field } from "../../../../ui/Field";
+import { Input } from "../../../../ui/Input";
 
 /**
  * Create and update contracts differ:
@@ -48,8 +52,8 @@ export function AddDoctorModal({
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setValidationError(null);
 
     if (isEditMode) {
@@ -86,104 +90,74 @@ export function AddDoctorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/[0.08] bg-[#242D42] shadow-2xl">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
-          <h3 className="text-sm font-bold text-[#F4F7F6]">
-            {isEditMode ? "تعديل بيانات الدكتور" : "تسجيل دكتور جديد"}
-          </h3>
-          <button
+    <Dialog
+      open
+      onClose={onClose}
+      title={isEditMode ? "تعديل بيانات الدكتور" : "تسجيل دكتور جديد"}
+      description={
+        isEditMode
+          ? "حدّث الاسم المعروض للكادر الأكاديمي."
+          : "أضف عضواً جديداً إلى الكادر الأكاديمي."
+      }
+      footer={
+        <>
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
-            className="rounded-lg p-1 text-[#AABCAF] hover:bg-white/[0.05] hover:text-white"
+            disabled={isSubmitting}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+            إلغاء
+          </Button>
+          <Button
+            type="submit"
+            form="admin-doctor-form"
+            isLoading={isSubmitting}
+          >
+            {isEditMode ? "تحديث البيانات" : "تسجيل الدكتور"}
+          </Button>
+        </>
+      }
+    >
+      <form id="admin-doctor-form" onSubmit={handleSubmit} className="space-y-4">
+        {validationError && <Alert tone="error">{validationError}</Alert>}
 
-        {/* Modal Body */}
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
-          {validationError && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-              {validationError}
-            </div>
-          )}
-
-          {isEditMode ? (
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-                الاسم الكامل <span className="text-red-400">*</span>
-              </label>
-              <input
-                type="text"
+        {isEditMode ? (
+          <Field label="الاسم الكامل" htmlFor="doctor-full-name" required>
+            <Input
+              id="doctor-full-name"
+              required
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              placeholder="مثال: د. محمد علي سالم"
+            />
+          </Field>
+        ) : (
+          <>
+            <Field label="الاسم بالعربية" htmlFor="doctor-name-ar" required>
+              <Input
+                id="doctor-name-ar"
                 required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                value={nameAr}
+                onChange={(event) => setNameAr(event.target.value)}
                 placeholder="مثال: د. محمد علي سالم"
-                className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
               />
-            </div>
-          ) : (
-            <>
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-                  الاسم بالعربية <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={nameAr}
-                  onChange={(e) => setNameAr(e.target.value)}
-                  placeholder="مثال: د. محمد علي سالم"
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
-                />
-              </div>
+            </Field>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#AABCAF]">
-                  الاسم بالإنجليزية <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={nameEn}
-                  onChange={(e) => setNameEn(e.target.value)}
-                  placeholder="مثال: Mohammed Ali Salem"
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#323D59] px-3.5 py-2.5 text-xs text-white placeholder-[#AABCAF]/60 outline-none focus:border-[#899C9A] focus:ring-1 focus:ring-[#899C9A]"
-                />
-              </div>
-            </>
-          )}
-
-          {/* Modal Actions */}
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-[#AABCAF] transition-colors hover:bg-white/[0.05] hover:text-white"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex items-center gap-2 rounded-xl bg-[#899C9A] px-4 py-2 text-xs font-bold text-[#1D263B] shadow-md transition-all hover:bg-[#AABCAF] disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>جاري المعالجة...</span>
-                </>
-              ) : (
-                <span>{isEditMode ? "تحديث البيانات" : "تسجيل الدكتور"}</span>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+            <Field label="الاسم بالإنجليزية" htmlFor="doctor-name-en" required>
+              <Input
+                id="doctor-name-en"
+                required
+                value={nameEn}
+                onChange={(event) => setNameEn(event.target.value)}
+                placeholder="Mohammed Ali Salem"
+                dir="ltr"
+              />
+            </Field>
+          </>
+        )}
+      </form>
+    </Dialog>
   );
 }
 

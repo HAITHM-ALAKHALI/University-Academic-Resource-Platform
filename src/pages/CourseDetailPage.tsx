@@ -1,19 +1,17 @@
 import { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { Page, Lang } from "../types/app";
-import { courses } from "../data";
+import { courses, t } from "../data";
 import Navbar from "../Components/Navbar";
+import { Breadcrumbs, type BreadcrumbItem } from "../ui/Breadcrumbs";
 import CourseDetailHeader from "../features/course-detail/components/CourseDetailHeader";
-import CourseResourceTabs, {
-  type TabKey,
-} from "../features/course-detail/components/CourseResourceTabs";
+import CourseResourceTabs from "../features/course-detail/components/CourseResourceTabs";
+import type { TabKey } from "../features/course-detail/components/tabKeys";
 import CourseResourceList from "../features/course-detail/components/CourseResourceList";
 import CourseSidebar from "../features/course-detail/components/CourseSidebar";
 
 export interface CourseDetailPageProps {
-  dark: boolean;
   lang: Lang;
-  setDark: Dispatch<SetStateAction<boolean>>;
   setLang: Dispatch<SetStateAction<Lang>>;
   setPage: Dispatch<SetStateAction<Page>>;
   course: (typeof courses)[0];
@@ -22,9 +20,7 @@ export interface CourseDetailPageProps {
 }
 
 export default function CourseDetailPage({
-  dark,
   lang,
-  setDark,
   setLang,
   setPage,
   course,
@@ -32,6 +28,8 @@ export default function CourseDetailPage({
   onLogout,
 }: CourseDetailPageProps) {
   const [activeTab, setActiveTab] = useState<TabKey>("lectures");
+  const tx = t[lang] || t.ar;
+  const info = lang === "ar" ? course.ar : course.en;
 
   const tabCounts: Record<TabKey, number> = {
     lectures: course.resources.lectures.length,
@@ -40,60 +38,57 @@ export default function CourseDetailPage({
     exams: course.resources.exams.length,
   };
 
+  const trail: BreadcrumbItem[] = [
+    { label: tx.nav.home, onClick: () => setPage("landing") },
+    { label: `${course.code} · ${info.name}` },
+  ];
+
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "var(--background)" }}>
+    <div className="min-h-screen bg-canvas text-ink">
       <Navbar
-        dark={dark}
         lang={lang}
-        setDark={setDark}
         setLang={setLang}
         setPage={setPage}
         onLogout={onLogout}
         currentPage="course"
       />
 
-      <div
-        style={{
-          maxWidth: 1100,
-          margin: "0 auto",
-          padding: "32px 24px",
-          display: "grid",
-          gridTemplateColumns: "1fr 280px",
-          gap: 28,
-          alignItems: "start",
-        }}
-      >
-        <div>
-          {/* Back Button & Header */}
-          <CourseDetailHeader
-            course={course}
-            lang={lang}
-            setPage={setPage}
-          />
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+        <Breadcrumbs
+          items={trail}
+          label={lang === "ar" ? "مسار التنقل" : "Breadcrumb"}
+          className="pb-6"
+        />
 
-          {/* Resource Navigation Tabs */}
-          <CourseResourceTabs
-            activeTab={activeTab}
-            onSelectTab={setActiveTab}
-            lang={lang}
-            tabCounts={tabCounts}
-          />
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-12">
+          <div className="min-w-0">
+            <CourseDetailHeader
+              course={course}
+              lang={lang}
+              setPage={setPage}
+            />
 
-          {/* Resource Items List */}
-          <CourseResourceList
-            activeTab={activeTab}
-            course={course}
+            <CourseResourceTabs
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              lang={lang}
+              tabCounts={tabCounts}
+            />
+
+            <CourseResourceList
+              activeTab={activeTab}
+              course={course}
+              lang={lang}
+            />
+          </div>
+
+          <CourseSidebar
+            currentCourseId={course.id}
             lang={lang}
+            onOpenCourse={openCourse}
           />
         </div>
-
-        {/* Sidebar - Other Courses */}
-        <CourseSidebar
-          currentCourseId={course.id}
-          lang={lang}
-          onOpenCourse={openCourse}
-        />
-      </div>
+      </main>
     </div>
   );
 }

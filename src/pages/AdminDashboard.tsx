@@ -17,9 +17,7 @@ import ResourcesTab from "../features/admin-dashboard/components/ResourcesTab";
 import UploadTab from "../features/admin-dashboard/components/UploadTab";
 
 export interface AdminDashboardProps {
-  dark: boolean;
   lang: Lang;
-  setDark: Dispatch<SetStateAction<boolean>>;
   setLang: Dispatch<SetStateAction<Lang>>;
   setPage?: Dispatch<SetStateAction<Page>>;
   onLogout?: () => void;
@@ -40,9 +38,7 @@ const tabIcons: Record<AdminTab, ReactNode> = {
 };
 
 export default function AdminDashboard({
-  dark,
   lang,
-  setDark,
   setLang,
   setPage,
   onLogout,
@@ -54,17 +50,11 @@ export default function AdminDashboard({
 
   return (
     <div
-      className={`min-h-screen transition-colors duration-200 ${
-        dark
-          ? "bg-[#242D42] text-[#F8FAFC]"
-          : "bg-slate-50 text-slate-900"
-      }`}
+      className="min-h-screen bg-[#242D42] text-[#F8FAFC] transition-colors duration-200"
       dir={lang === "ar" ? "rtl" : "ltr"}
     >
       <Navbar
-        dark={dark}
         lang={lang}
-        setDark={setDark}
         setLang={setLang}
         setPage={setPage}
         onLogout={onLogout}
@@ -79,7 +69,7 @@ export default function AdminDashboard({
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#323D59] to-[#7DA49F] text-[#F8FAFC] shadow-md shadow-[#242D42]/40 border border-[#7DA49F]/40">
                 <Sparkles className="h-5 w-5" />
               </div>
-              <h1 className="font-['Outfit'] text-2xl font-black tracking-tight text-[#F8FAFC] sm:text-3xl">
+              <h1 className="font-display text-2xl font-black tracking-tight text-[#F8FAFC] sm:text-3xl">
                 {tx.admin.title}
               </h1>
             </div>

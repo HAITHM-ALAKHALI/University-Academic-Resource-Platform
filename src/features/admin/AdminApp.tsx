@@ -24,8 +24,9 @@ import AdminDashboardView from "./components/AdminDashboardView";
 import AdminSettingsView from "./components/AdminSettingsView";
 import AdminTableView from "./components/AdminTableView";
 import ContentManagementView from "./components/ContentManagementView";
-import AdminDialogModal from "./components/AdminDialogModal";
 import DeleteConfirmModal from "./components/DeleteConfirmModal";
+import { Drawer } from "../../ui/Drawer";
+import { cn } from "../../ui/cn";
 import { AddDepartmentModal } from "./components/modals/AddDepartmentModal";
 import { AddCourseModal } from "./components/modals/AddCourseModal";
 import { AddLevelModal } from "./components/modals/AddLevelModal";
@@ -43,8 +44,7 @@ export interface AdminAppProps {
 export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
   const [view, setView] = useState<AdminView>("dashboard");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [showDialog, setShowDialog] = useState(false);
-  const [dialogType, setDialogType] = useState<"add" | "edit">("add");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
 
   // حالات إدارة الأقسام
@@ -108,7 +108,6 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
       | "doctor"
       | "course_offering";
   } | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   const { notifList, unreadCount, markAllRead, markAsRead } =
     useNotifications();
@@ -176,9 +175,6 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
       setShowAddOfferingModal(true); // 👈 تم التصحيح لفتح نافذة طرح المقررات
     } else if (view === "course_doctors") {
       setShowAssignDoctorModal(true);
-    } else {
-      setDialogType("add");
-      setShowDialog(true);
     }
   };
 
@@ -259,9 +255,6 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
       // Offering editing is intentionally disabled: the API does not return
       // `course_id` or `semester_id`, and they must never be inferred from
       // `course_code` / `semester_name`.
-    } else {
-      setDialogType("edit");
-      setShowDialog(true);
     }
   };
 
@@ -310,8 +303,6 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
         name: name ? `إسناد: ${name}` : `إسناد رقم #${idOrName}`,
         type: "course_doctor" as any,
       });
-    } else {
-      setDeleteConfirm(idOrName);
     }
   };
 
@@ -343,28 +334,51 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
 
   return (
     <div
-      className="flex min-h-screen bg-[#242D42] text-[#F4F7F6] font-['Noto_Sans_Arabic',sans-serif]"
+      className="min-h-screen bg-canvas font-arabic text-ink"
       dir="rtl"
       onClick={() => setShowNotifs(false)}
     >
-      {/* القائمة الجانبية */}
-      <AdminSidebar
-        currentView={view}
-        onSelectView={setView}
-        onSwitchStudent={onSwitchStudent}
-        onLogout={onLogout}
-        doctorsCount={doctorsList.length}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
-      />
-
-      {/* منطقة المحتوى */}
-      <main
-        className={`flex-1 overflow-x-hidden min-h-screen bg-[#242D42] transition-all duration-300 ease-in-out ${
-          sidebarCollapsed ? "mr-20" : "mr-64"
-        }`}
+      {/* Desktop sidebar */}
+      <div
+        className={cn(
+          "hidden lg:fixed lg:inset-y-0 lg:start-0 lg:z-40 lg:block",
+          sidebarCollapsed ? "lg:w-20" : "lg:w-[17rem]",
+        )}
       >
-        {/* شريط الرأس العلوي */}
+        <AdminSidebar
+          currentView={view}
+          onSelectView={setView}
+          onSwitchStudent={onSwitchStudent}
+          doctorsCount={doctorsList.length}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        />
+      </div>
+
+      {/* Mobile / tablet navigation drawer */}
+      <Drawer
+        open={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+        title="لوحة الإدارة"
+        side="start"
+      >
+        <AdminSidebar
+          currentView={view}
+          onSelectView={(nextView) => {
+            setView(nextView);
+            setMobileNavOpen(false);
+          }}
+          onSwitchStudent={onSwitchStudent}
+          doctorsCount={doctorsList.length}
+        />
+      </Drawer>
+
+      <div
+        className={cn(
+          "flex min-h-screen min-w-0 flex-col",
+          sidebarCollapsed ? "lg:ps-20" : "lg:ps-[17rem]",
+        )}
+      >
         <AdminHeader
           currentView={view}
           showNotifications={showNotifs}
@@ -374,33 +388,35 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
           onMarkAllRead={markAllRead}
           onSelectNotification={markAsRead}
           onLogout={onLogout}
+          onMenu={() => setMobileNavOpen(true)}
         />
 
-        {/* عرض الشاشات */}
-        <div className="p-8">
-          {view === "dashboard" && (
-            <AdminDashboardView
-              setView={setView}
-              doctorsCount={doctorsList.length}
-            />
-          )}
-
-          {view === "settings" && <AdminSettingsView />}
-
-          {view === "content_management" && <ContentManagementView />}
-
-          {view !== "dashboard" &&
-            view !== "settings" &&
-            view !== "content_management" && (
-              <AdminTableView
-                view={view}
-                onAdd={handleAddClick}
-                onEdit={handleEditClick}
-                onDelete={handleDeleteClick}
+        <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div>
+            {view === "dashboard" && (
+              <AdminDashboardView
+                setView={setView}
+                doctorsCount={doctorsList.length}
               />
             )}
-        </div>
-      </main>
+
+            {view === "settings" && <AdminSettingsView />}
+
+            {view === "content_management" && <ContentManagementView />}
+
+            {view !== "dashboard" &&
+              view !== "settings" &&
+              view !== "content_management" && (
+                <AdminTableView
+                  view={view}
+                  onAdd={handleAddClick}
+                  onEdit={handleEditClick}
+                  onDelete={handleDeleteClick}
+                />
+              )}
+          </div>
+        </main>
+      </div>
 
       {/* --- نوافذ الأقسام --- */}
       <AddDepartmentModal
@@ -634,29 +650,12 @@ export default function AdminApp({ onSwitchStudent, onLogout }: AdminAppProps) {
         />
       )}
 
-      {/* النافذة الافتراضية لبقية الجداول */}
-      {showDialog && (
-        <AdminDialogModal
-          type={dialogType}
-          view={view}
-          onClose={() => setShowDialog(false)}
-        />
-      )}
-
       {/* نافذة تأكيد حذف العناصر */}
       {itemToDelete && (
         <DeleteConfirmModal
           name={itemToDelete.name}
           onClose={() => setItemToDelete(null)}
           onConfirm={handleConfirmDelete}
-        />
-      )}
-
-      {/* نافذة تأكيد الحذف المؤقتة لباقي العناصر الثابتة */}
-      {deleteConfirm && (
-        <DeleteConfirmModal
-          name={deleteConfirm}
-          onClose={() => setDeleteConfirm(null)}
         />
       )}
     </div>

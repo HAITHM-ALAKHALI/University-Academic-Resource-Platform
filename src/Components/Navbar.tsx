@@ -1,13 +1,23 @@
+import { useEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import { GraduationCap, Globe, Sun, Moon, LogOut } from "lucide-react";
-import type { Lang } from "../data";
-import type { Page } from "../App";
+import {
+  ArrowRight,
+  GraduationCap,
+  Globe,
+  LogOut,
+  Menu,
+  Moon,
+  Sun,
+  X,
+} from "lucide-react";
+import type { Lang, Page } from "../types/app";
 import { t } from "../data";
+import { cn } from "../ui/cn";
+import { IconButton } from "../ui/IconButton";
+import { useTheme } from "../hooks/useTheme";
 
 export interface NavbarProps {
-  dark: boolean;
   lang: Lang;
-  setDark: Dispatch<SetStateAction<boolean>>;
   setLang: Dispatch<SetStateAction<Lang>>;
   setPage?: Dispatch<SetStateAction<Page>>;
   onSwitchAdmin?: () => void;
@@ -15,10 +25,15 @@ export interface NavbarProps {
   currentPage?: string;
 }
 
+interface NavItem {
+  page: Page;
+  label: string;
+  isActive: boolean;
+  onClick: () => void;
+}
+
 export default function Navbar({
-  dark,
   lang,
-  setDark,
   setLang,
   setPage,
   onSwitchAdmin,
@@ -26,153 +41,202 @@ export default function Navbar({
   currentPage = "landing",
 }: NavbarProps) {
   const tx = t[lang] || t.ar;
+  const { theme, toggleTheme } = useTheme();
+  const [open, setOpen] = useState(false);
+
+  const navLabel = lang === "ar" ? "التنقل الرئيسي" : "Main navigation";
 
   const handleNav = (targetPage: Page) => {
-    if (setPage) {
-      setPage(targetPage);
-    }
+    setOpen(false);
+    if (setPage) setPage(targetPage);
   };
 
   const handleAdminClick = () => {
+    setOpen(false);
     if (onSwitchAdmin) {
       onSwitchAdmin();
     } else if (setPage) {
-      // توجيه المستخدم إلى صفحة تسجيل الدخول بدلاً من اللوحة مباشرة
+      // زر لوحة المشرف يفتح صفحة تسجيل الدخول، وليس اللوحة مباشرة.
       setPage("login");
     }
   };
 
+  useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
+
+  const items: NavItem[] = [
+    {
+      page: "landing",
+      label: tx.nav.home,
+      isActive: currentPage === "landing",
+      onClick: () => handleNav("landing"),
+    },
+    {
+      page: "course",
+      label: tx.nav.courses,
+      isActive: currentPage === "course",
+      onClick: () => handleNav("course"),
+    },
+    {
+      page: "login",
+      label: tx.nav.admin,
+      isActive: currentPage === "login" || currentPage === "admin",
+      onClick: handleAdminClick,
+    },
+  ];
+
+  const themeLabel =
+    theme === "dark"
+      ? lang === "ar"
+        ? "التبديل إلى الوضع الفاتح"
+        : "Switch to light theme"
+      : lang === "ar"
+        ? "التبديل إلى الوضع الداكن"
+        : "Switch to dark theme";
+
+  const logoutLabel = lang === "ar" ? "تسجيل الخروج" : "Log out";
+
   return (
-    <header
-      className={`sticky top-0 z-50 w-full transition-all duration-200 ${
-        dark
-          ? "text-[#F8FAFC]"
-          : "border-b border-slate-300 bg-white/90 text-slate-900"
-      }`}
-      style={
-        dark
-          ? {
-              background: "rgba(36, 45, 66, 0.85)",
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
-              borderBottom: "1px solid rgba(255, 255, 255, 0.06)",
-            }
-          : undefined
-      }
-    >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-3">
-        {/* Brand Logo */}
+    <header className="sticky top-0 z-50 border-b border-line bg-canvas">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+        {/* Wordmark */}
         <button
           type="button"
           onClick={() => handleNav("landing")}
-          className="flex items-center gap-3 bg-transparent border-0 p-0 text-right cursor-pointer"
+          className="focus-ring -ms-1 flex min-w-0 items-center gap-2.5 rounded-control px-1 py-1"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-[#323D59] to-[#7DA49F] text-[#F8FAFC] shadow-md shadow-[#242D42]/50 border border-[#7DA49F]/30">
-            <GraduationCap className="h-6 w-6" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-['Outfit'] text-lg font-extrabold tracking-tight text-[#F8FAFC]">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center border border-ink bg-ink text-canvas"
+          >
+            <GraduationCap className="h-[18px] w-[18px]" />
+          </span>
+          <span className="flex min-w-0 flex-col items-start text-start leading-none">
+            <span className="font-display text-base font-semibold text-ink">
               دراستي
             </span>
-            <span className="text-[10px] font-semibold text-[#7DA49F]">
-              {tx.hero.badge || "Academic Platform"}
+            <span className="mt-1 hidden truncate font-mono text-[10px] text-ink-3 sm:block">
+              {tx.hero.badge}
             </span>
-          </div>
+          </span>
         </button>
 
-        {/* Links */}
-        <nav className="flex items-center gap-1.5 rounded-2xl border border-white/[0.07] bg-[#323D59]/70 p-1">
-          <button
-            type="button"
-            onClick={() => handleNav("landing")}
-            className={`rounded-xl px-4 py-1.5 text-sm font-bold transition-all border-0 cursor-pointer ${
-              currentPage === "landing"
-                ? "bg-[#7DA49F]/20 text-[#F8FAFC] border border-[#7DA49F]/35 shadow-sm"
-                : "bg-transparent text-[#A5B4BF] hover:text-[#F8FAFC] hover:bg-white/[0.05]"
-            }`}
-          >
-            {tx.nav?.home || "الرئيسية"}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleNav("course")}
-            className={`rounded-xl px-4 py-1.5 text-sm font-bold transition-all border-0 cursor-pointer ${
-              currentPage === "course"
-                ? "bg-[#7DA49F]/20 text-[#F8FAFC] border border-[#7DA49F]/35 shadow-sm"
-                : "bg-transparent text-[#A5B4BF] hover:text-[#F8FAFC] hover:bg-white/[0.05]"
-            }`}
-          >
-            {tx.nav?.courses || "المواد"}
-          </button>
-
-          {/* زر لوحة المشرف: يفتح صفحة تسجيل الدخول login */}
-          <button
-            type="button"
-            onClick={handleAdminClick}
-            className={`rounded-xl px-4 py-1.5 text-sm font-bold transition-all border-0 cursor-pointer ${
-              currentPage === "login" || currentPage === "admin"
-                ? "bg-[#7DA49F]/20 text-[#F8FAFC] border border-[#7DA49F]/35 shadow-sm"
-                : "bg-transparent text-[#A5B4BF] hover:text-[#F8FAFC] hover:bg-white/[0.05]"
-            }`}
-          >
-            {tx.nav?.admin || "لوحة التحكم"}
-          </button>
+        {/* Desktop navigation */}
+        <nav aria-label={navLabel} className="mx-auto hidden items-center gap-7 lg:flex">
+          {items.map((item) => (
+            <button
+              key={item.page}
+              type="button"
+              onClick={item.onClick}
+              aria-current={item.isActive ? "page" : undefined}
+              className={cn(
+                "focus-ring rounded-control border-b-2 pb-0.5 pt-1 text-sm transition-colors",
+                item.isActive
+                  ? "border-accent font-medium text-ink"
+                  : "border-transparent text-ink-2 hover:border-line-strong hover:text-ink",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
         </nav>
 
-        {/* Controls: Lang & Theme */}
-        <div className="flex items-center gap-2.5">
-          {/* Language Switcher */}
+        {/* Controls */}
+        <div className="ms-auto flex items-center gap-1 lg:ms-0">
           <button
             type="button"
             onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-            className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-              dark
-                ? "border-white/[0.07] bg-[#323D59] text-[#F8FAFC] hover:bg-[#3B4868] hover:border-[#7DA49F]/40"
-                : "border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-            }`}
+            className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-control border border-line px-2.5 text-xs font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+            aria-label={
+              lang === "ar" ? "تبديل اللغة إلى الإنجليزية" : "Switch language to Arabic"
+            }
           >
-            <Globe className="h-3.5 w-3.5 text-[#7DA49F]" />
-            <span>{lang === "ar" ? "English" : "العربية"}</span>
+            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">
+              {lang === "ar" ? "English" : "العربية"}
+            </span>
           </button>
 
-          {/* Dark / Light Mode Toggle */}
-          <button
-            type="button"
-            onClick={() => setDark(!dark)}
-            title={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            className={`flex h-8 w-8 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
-              dark
-                ? "border-white/[0.07] bg-[#323D59] text-[#A5B4BF] hover:bg-[#3B4868] hover:border-[#7DA49F]/40"
-                : "border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            {dark ? (
-              <Sun className="h-4 w-4 text-[#7DA49F]" />
+          <IconButton label={themeLabel} onClick={toggleTheme} size="sm">
+            {theme === "dark" ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <Moon className="h-4 w-4" />
+              <Moon className="h-4 w-4" aria-hidden="true" />
             )}
-          </button>
+          </IconButton>
 
-          {/* Logout Button */}
           {onLogout && (
-            <button
-              type="button"
-              onClick={onLogout}
-              title={lang === "ar" ? "تسجيل الخروج" : "Logout"}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
-                dark
-                  ? "border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 hover:border-rose-500/50"
-                  : "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
-              }`}
-            >
-              <LogOut className="h-3.5 w-3.5 text-rose-400" />
-              <span className="hidden sm:inline">
-                {lang === "ar" ? "خروج" : "Logout"}
-              </span>
-            </button>
+            <IconButton label={logoutLabel} onClick={onLogout} size="sm">
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
           )}
+
+          <IconButton
+            label={
+              open
+                ? lang === "ar"
+                  ? "إغلاق القائمة"
+                  : "Close menu"
+                : lang === "ar"
+                  ? "فتح القائمة"
+                  : "Open menu"
+            }
+            aria-expanded={open}
+            aria-controls="public-nav-mobile"
+            onClick={() => setOpen((value) => !value)}
+            size="sm"
+            className="lg:hidden"
+          >
+            {open ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
+          </IconButton>
         </div>
       </div>
+
+      {/* Mobile navigation */}
+      {open && (
+        <div id="public-nav-mobile" className="border-t border-line bg-canvas lg:hidden">
+          <nav
+            aria-label={navLabel}
+            className="mx-auto max-w-6xl px-4 py-1 sm:px-6"
+          >
+            <ul className="divide-y divide-line">
+              {items.map((item) => (
+                <li key={item.page}>
+                  <button
+                    type="button"
+                    onClick={item.onClick}
+                    aria-current={item.isActive ? "page" : undefined}
+                    className={cn(
+                      "focus-ring flex w-full items-center justify-between gap-3 py-3 text-start text-sm transition-colors",
+                      item.isActive
+                        ? "font-medium text-ink"
+                        : "text-ink-2 hover:text-ink",
+                    )}
+                  >
+                    {item.label}
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="h-4 w-4 text-ink-3 rtl:-scale-x-100"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

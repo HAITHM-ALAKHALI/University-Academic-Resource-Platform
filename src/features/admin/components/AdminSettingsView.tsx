@@ -8,9 +8,16 @@ import {
   RotateCcw,
   CheckCircle2,
 } from "lucide-react";
+import { Alert } from "../../../ui/Alert";
+import { Checkbox } from "../../../ui/Checkbox";
+import { Field } from "../../../ui/Field";
+import { Input } from "../../../ui/Input";
+import { PageHeader } from "../../../ui/PageHeader";
+import { cn } from "../../../ui/cn";
 
 export function AdminSettingsView() {
   const [activeSection, setActiveSection] = useState("general");
+
   const sections = [
     { id: "general", label: "عام", icon: <Settings className="h-4 w-4" /> },
     { id: "security", label: "الأمان", icon: <Shield className="h-4 w-4" /> },
@@ -36,236 +43,236 @@ export function AdminSettingsView() {
     },
   ];
 
-  const ToggleSwitch = ({
-    on,
+  const ToggleRow = ({
+    initial,
     label,
-    desc,
+    description,
   }: {
-    on: boolean;
+    initial: boolean;
     label: string;
-    desc?: string;
+    description: string;
   }) => {
-    const [state, setState] = useState(on);
+    const [checked, setChecked] = useState(initial);
+
     return (
-      <div className="flex items-center justify-between border-b border-white/[0.06] py-4">
-        <div>
-          <div className="text-xs font-bold text-[#F4F7F6]">{label}</div>
-          {desc && (
-            <div className="mt-0.5 text-[11px] font-medium text-[#AABCAF]">
-              {desc}
-            </div>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setState(!state)}
-          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 cursor-pointer ${
-            state ? "bg-[#899C9A]" : "bg-[#242D42]"
-          }`}
-        >
-          <span
-            className={`block h-4 w-4 rounded-full bg-white shadow-md transition-transform duration-200 ${
-              state ? "-translate-x-6" : "-translate-x-1"
-            }`}
-          />
-        </button>
+      <div className="border-b border-line py-3">
+        <Checkbox
+          checked={checked}
+          onChange={() => setChecked((value) => !value)}
+          label={label}
+          description={description}
+        />
       </div>
     );
   };
 
-  const Field = ({
+  const FieldRow = ({
     label,
     value,
     type = "text",
+    dir,
   }: {
     label: string;
     value: string;
     type?: string;
-  }) => (
-    <div className="mb-4">
-      <label className="block text-xs font-bold text-[#AABCAF] mb-1.5">
-        {label}
-      </label>
-      <input
-        defaultValue={value}
-        type={type}
-        className="w-full rounded-xl border border-white/[0.07] bg-[#242D42] px-4 py-2.5 text-xs text-[#F4F7F6] outline-none transition-all focus:border-[#899C9A] focus:ring-2 focus:ring-[#899C9A]/25"
-      />
-    </div>
-  );
+    dir?: "ltr" | "rtl";
+  }) => {
+    const fieldId = `settings-${label.replace(/\s+/g, "-")}`;
+
+    return (
+      <Field label={label} htmlFor={fieldId}>
+        <Input
+          id={fieldId}
+          defaultValue={value}
+          type={type}
+          dir={dir}
+          readOnly
+        />
+      </Field>
+    );
+  };
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-4 fade-in">
-      {/* Settings Navigation */}
-      <div className="rounded-2xl border border-white/[0.07] bg-[#323D59] p-3 shadow-xl backdrop-blur-xl h-fit">
-        {sections.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setActiveSection(s.id)}
-            className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-xs font-bold transition-all duration-150 cursor-pointer ${
-              activeSection === s.id
-                ? "bg-[#3B4868] text-[#F4F7F6] shadow-md border-r-2 border-[#899C9A]"
-                : "text-[#AABCAF] hover:bg-white/[0.04] hover:text-[#F4F7F6]"
-            }`}
-          >
-            <span
-              className={
-                activeSection === s.id ? "text-[#899C9A]" : "text-[#8E9CA8]"
-              }
-            >
-              {s.icon}
-            </span>
-            <span>{s.label}</span>
-          </button>
-        ))}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="النظام"
+        title="إعدادات المنصة"
+        description="مراجعة الإعدادات العامة والأمنية وإعدادات التخزين."
+      />
 
-      {/* Settings Content */}
-      <div className="rounded-2xl border border-white/[0.07] bg-[#323D59] p-6 shadow-xl backdrop-blur-xl lg:col-span-3">
-        {activeSection === "general" && (
-          <div>
-            <h3 className="font-['Outfit'] text-base font-bold text-[#F4F7F6] mb-4">
-              إعدادات عامة
-            </h3>
-            <Field label="اسم المنصة" value="دراستي" />
-            <Field
-              label="وصف المنصة"
-              value="منصة موارد أكاديمية شاملة للجامعات"
-            />
-            <Field
-              label="البريد الإلكتروني الرسمي"
-              value="admin@دراستي.edu"
-              type="email"
-            />
-            <Field label="رقم الهاتف" value="+20 123 456 7890" />
-          </div>
-        )}
+      <Alert tone="info" title="إعدادات للعرض فقط">
+        هذه الحقول تعكس نموذجاً توضيحياً للإعدادات ولا تحفظ تغييرات فعلية بعد.
+      </Alert>
 
-        {activeSection === "security" && (
-          <div>
-            <h3 className="font-['Outfit'] text-base font-bold text-[#F4F7F6] mb-4">
-              إعدادات الأمان
-            </h3>
-            <ToggleSwitch
-              on={true}
-              label="التحقق بخطوتين (2FA)"
-              desc="إضافة طبقة حماية إضافية لتسجيل الدخول"
-            />
-            <ToggleSwitch
-              on={true}
-              label="تسجيل أنشطة الدخول"
-              desc="حفظ سجل كامل لعمليات تسجيل الدخول"
-            />
-            <ToggleSwitch
-              on={false}
-              label="تسجيل الخروج التلقائي"
-              desc="تسجيل الخروج تلقائياً بعد 30 دقيقة خمول"
-            />
-            <ToggleSwitch
-              on={true}
-              label="تشفير الملفات السحابية"
-              desc="تشفير الملفات المرفوعة بتشفير AES-256"
-            />
-          </div>
-        )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
+        <nav
+          aria-label="أقسام الإعدادات"
+          className="h-fit border border-line bg-surface p-2"
+        >
+          {sections.map((section) => {
+            const active = activeSection === section.id;
 
-        {activeSection === "appearance" && (
-          <div>
-            <h3 className="font-['Outfit'] text-base font-bold text-[#F4F7F6] mb-4">
-              إعدادات المظهر
-            </h3>
-            <ToggleSwitch
-              on={true}
-              label="الوضع الداكن الافتراضي"
-              desc="استخدام سمة Lavender & Gulf Blue كوضع أساسي"
-            />
-            <ToggleSwitch
-              on={true}
-              label="تأثيرات الشفافية والزجاج (Glassmorphism)"
-              desc="تفعيل طبقات الزجاج التفاعلية"
-            />
-          </div>
-        )}
-
-        {activeSection === "storage" && (
-          <div>
-            <h3 className="font-['Outfit'] text-base font-bold text-[#F4F7F6] mb-4">
-              إدارة التخزين
-            </h3>
-            <div className="mb-6 rounded-xl border border-white/[0.07] bg-white/[0.03] p-5">
-              <div className="mb-2 flex items-center justify-between text-xs font-bold">
-                <span className="text-[#AABCAF]">المساحة المستهلكة</span>
-                <span className="text-[#899C9A] font-['JetBrains_Mono']">
-                  42.6 GB / 100 GB
+            return (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => setActiveSection(section.id)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "focus-ring flex min-h-11 w-full items-center gap-3 rounded-control border-s-2 px-3 text-start text-base transition-colors",
+                  active
+                    ? "border-accent bg-accent-tint font-medium text-accent"
+                    : "border-transparent text-ink-2 hover:bg-surface-2 hover:text-ink",
+                )}
+              >
+                <span
+                  className={active ? "text-accent" : "text-ink-3"}
+                  aria-hidden="true"
+                >
+                  {section.icon}
                 </span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#242D42]">
-                <div className="h-full w-[42.6%] rounded-full bg-gradient-to-r from-[#899C9A] to-[#AABCAF]" />
-              </div>
+                {section.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <section className="border border-line bg-surface p-4 lg:col-span-3">
+          {activeSection === "general" && (
+            <div className="space-y-4">
+              <h2 className="font-display text-lg font-semibold text-ink">
+                إعدادات عامة
+              </h2>
+              <FieldRow label="اسم المنصة" value="دراستي" />
+              <FieldRow
+                label="وصف المنصة"
+                value="منصة موارد أكاديمية شاملة للجامعات"
+              />
+              <FieldRow
+                label="البريد الإلكتروني الرسمي"
+                value="admin@drasty.edu"
+                type="email"
+              />
+              <FieldRow label="رقم الهاتف" value="+20 123 456 7890" dir="ltr" />
             </div>
-            <Field label="الحد الأقصى لحجم الملف (MB)" value="50" />
-            <ToggleSwitch
-              on={true}
-              label="ضغط الصور والمستندات تلقائياً"
-              desc="تقليل استهلاك المساحة السحابية"
-            />
-          </div>
-        )}
+          )}
 
-        {activeSection === "email" && (
-          <div>
-            <h3 className="font-['Outfit'] text-base font-bold text-[#F4F7F6] mb-4">
-              إعدادات البريد الإلكتروني
-            </h3>
-            <Field label="خادم SMTP" value="smtp.gmail.com" />
-            <Field label="منفذ SMTP" value="587" />
-            <Field
-              label="البريد المُرسِل"
-              value="noreply@دراستي.edu"
-              type="email"
-            />
-          </div>
-        )}
+          {activeSection === "security" && (
+            <div>
+              <h2 className="mb-1 font-display text-lg font-semibold text-ink">
+                إعدادات الأمان
+              </h2>
+              <ToggleRow
+                initial
+                label="التحقق بخطوتين (2FA)"
+                description="إضافة طبقة حماية إضافية لتسجيل الدخول"
+              />
+              <ToggleRow
+                initial
+                label="تسجيل أنشطة الدخول"
+                description="حفظ سجل كامل لعمليات تسجيل الدخول"
+              />
+              <ToggleRow
+                initial={false}
+                label="تسجيل الخروج التلقائي"
+                description="تسجيل الخروج تلقائياً بعد 30 دقيقة خمول"
+              />
+              <ToggleRow
+                initial
+                label="تشفير الملفات السحابية"
+                description="تشفير الملفات المرفوعة بتشفير AES-256"
+              />
+            </div>
+          )}
 
-        {activeSection === "backup" && (
-          <div>
-            <h3 className="font-['Outfit'] text-base font-bold text-[#F4F7F6] mb-4">
-              النسخ الاحتياطي والاستعادة
-            </h3>
-            <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#899C9A]/40 bg-white/[0.03] p-4">
-              <CheckCircle2 className="h-5 w-5 text-[#899C9A] shrink-0" />
-              <div>
-                <div className="text-xs font-bold text-[#F4F7F6]">
-                  آخر نسخة احتياطية: اليوم في 03:00 ص
+          {activeSection === "appearance" && (
+            <div>
+              <h2 className="mb-1 font-display text-lg font-semibold text-ink">
+                إعدادات المظهر
+              </h2>
+              <ToggleRow
+                initial
+                label="الوضع الداكن الافتراضي"
+                description="استخدام السمة الداكنة كوضع أساسي"
+              />
+              <ToggleRow
+                initial
+                label="تأثيرات الشفافية والزجاج"
+                description="إعداد قديم لا يعكس نظام التصميم الحالي"
+              />
+            </div>
+          )}
+
+          {activeSection === "storage" && (
+            <div className="space-y-4">
+              <h2 className="font-display text-lg font-semibold text-ink">
+                إدارة التخزين
+              </h2>
+              <div className="border border-line bg-surface-2 p-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-base text-ink-2">المساحة المستهلكة</span>
+                  <span
+                    dir="ltr"
+                    className="font-mono text-base tabular-nums text-ink"
+                  >
+                    42.6 GB / 100 GB
+                  </span>
                 </div>
-                <div className="text-[11px] font-medium text-[#AABCAF]">
-                  حجم النسخة: 12.4 GB — متزامنة بنجاح
+                <div className="mt-2 h-1 w-full overflow-hidden bg-line">
+                  <div className="h-full w-[42.6%] bg-accent" />
                 </div>
               </div>
+              <FieldRow label="الحد الأقصى لحجم الملف (MB)" value="50" />
+              <ToggleRow
+                initial
+                label="ضغط الصور والمستندات تلقائياً"
+                description="تقليل استهلاك المساحة السحابية"
+              />
             </div>
-            <ToggleSwitch
-              on={true}
-              label="نسخ احتياطي تلقائي يومي"
-              desc="يتم كل يوم عند الساعة 3 صباحاً"
-            />
-          </div>
-        )}
+          )}
 
-        <div className="mt-8 flex gap-3 border-t border-white/[0.06] pt-5">
-          <button
-            type="button"
-            className="rounded-xl bg-[#899C9A] px-6 py-2.5 text-xs font-black text-[#1D263B] shadow-md transition-all hover:bg-[#AABCAF] hover:scale-[1.02] active:scale-95 cursor-pointer"
-          >
-            حفظ التغييرات
-          </button>
-          <button
-            type="button"
-            className="rounded-xl border border-white/[0.07] bg-[#242D42] px-5 py-2.5 text-xs font-bold text-[#AABCAF] transition-colors hover:bg-[#3B4868] hover:text-white cursor-pointer"
-          >
-            إلغاء
-          </button>
-        </div>
+          {activeSection === "email" && (
+            <div className="space-y-4">
+              <h2 className="font-display text-lg font-semibold text-ink">
+                إعدادات البريد الإلكتروني
+              </h2>
+              <FieldRow label="خادم SMTP" value="smtp.gmail.com" />
+              <FieldRow label="منفذ SMTP" value="587" />
+              <FieldRow
+                label="البريد المرسل"
+                value="noreply@drasty.edu"
+                type="email"
+              />
+            </div>
+          )}
+
+          {activeSection === "backup" && (
+            <div>
+              <h2 className="mb-3 font-display text-lg font-semibold text-ink">
+                النسخ الاحتياطي والاستعادة
+              </h2>
+              <div className="mb-4 flex items-center gap-3 border border-line bg-surface-2 p-4">
+                <CheckCircle2
+                  className="h-5 w-5 shrink-0 text-success"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-base font-medium text-ink">
+                    آخر نسخة احتياطية: اليوم في 03:00 ص
+                  </p>
+                  <p className="mt-0.5 text-base text-ink-2">
+                    حجم النسخة: 12.4 GB — قيمة توضيحية.
+                  </p>
+                </div>
+              </div>
+              <ToggleRow
+                initial
+                label="نسخ احتياطي تلقائي يومي"
+                description="يتم كل يوم عند الساعة 3 صباحاً"
+              />
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
