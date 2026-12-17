@@ -11,10 +11,8 @@ import {
 import DoctorSelector from "../components/DoctorSelector";
 import ResourceTabNav, { tabDefs } from "../components/ResourceTabNav";
 import ResourceItemList from "../components/ResourceItemList";
-import { useTheme } from "../../../hooks/useTheme";
 import { Button } from "../../../ui/Button";
 import { PageHeader } from "../../../ui/PageHeader";
-import { cn } from "../../../ui/cn";
 
 export interface CourseDetailScreenProps {
   nav: NavState;
@@ -26,7 +24,6 @@ export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
   const [selectedDoctorId, setSelectedDoctorId] = useState<string | undefined>(
     nav.doctorId,
   );
-  const { theme } = useTheme();
 
   // Identify course
   const currentCourseId = nav.course?.id || 1;
@@ -125,11 +122,6 @@ export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
     .filter(Boolean)
     .join(" · ");
 
-  const legacyChildSurface = cn(
-    "rounded-panel border border-line",
-    theme === "light" ? "bg-ink" : "bg-canvas",
-  );
-
   return (
     <div className="min-h-[calc(100vh-4rem)] w-full bg-canvas text-ink">
       <TopBar breadcrumbs={breadcrumbsList} />
@@ -163,15 +155,12 @@ export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
           }
         />
 
-        {/* Compatibility surface for the delegated WU-3B DoctorSelector. */}
-        <div className={cn(legacyChildSurface, "p-4 sm:p-5")}>
-          <DoctorSelector
-            courseDoctors={courseDoctors}
-            selectedDoctorId={selectedDoctorId}
-            activeDoctor={activeDoctor}
-            onSelectDoctor={setSelectedDoctorId}
-          />
-        </div>
+        <DoctorSelector
+          courseDoctors={courseDoctors}
+          selectedDoctorId={selectedDoctorId}
+          activeDoctor={activeDoctor}
+          onSelectDoctor={setSelectedDoctorId}
+        />
 
         <div className="flex flex-col gap-6 md:flex-row">
           <ResourceTabNav
@@ -212,15 +201,12 @@ export function CourseDetailScreen({ nav, navigate }: CourseDetailScreenProps) {
               </Button>
             </div>
 
-            {/* Compatibility surface for the delegated WU-3D ResourceItemList. */}
-            <div className={cn(legacyChildSurface, "p-4 sm:p-6")}>
-              <ResourceItemList
-                activeTab={activeTab}
-                resources={tabResources}
-                activeDoctor={activeDoctor}
-                onResetDoctorFilter={() => setSelectedDoctorId(undefined)}
-              />
-            </div>
+            <ResourceItemList
+              activeTab={activeTab}
+              resources={tabResources}
+              activeDoctor={activeDoctor}
+              onResetDoctorFilter={() => setSelectedDoctorId(undefined)}
+            />
           </section>
         </div>
       </div>

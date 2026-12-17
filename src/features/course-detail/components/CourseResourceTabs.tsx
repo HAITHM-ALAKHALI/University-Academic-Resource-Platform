@@ -22,7 +22,7 @@ export function CourseResourceTabs({
     <div
       role="group"
       aria-label={lang === "ar" ? "تصنيفات الموارد" : "Resource categories"}
-      className="mt-8 flex gap-6 overflow-x-auto border-b border-line"
+      className="mt-8 grid w-full min-w-0 self-stretch grid-cols-1 gap-2 border-b border-line pb-2"
     >
       {tabKeys.map((tab, idx) => {
         const isActive = activeTab === tab;
@@ -35,16 +35,19 @@ export function CourseResourceTabs({
             onClick={() => onSelectTab(tab)}
             aria-pressed={isActive}
             className={cn(
-              "focus-ring -mb-px flex shrink-0 items-center gap-2 border-b-2 pb-3 pt-1 text-sm transition-colors",
+              "focus-ring -mb-px flex w-full min-w-0 self-stretch items-center justify-between gap-2 border-b-2 pb-3 pt-1 text-sm transition-colors",
               isActive
                 ? "border-accent font-semibold text-ink"
                 : "border-transparent text-ink-2 hover:text-ink",
             )}
           >
-            <span>{tx.courseDetail.tabs[idx]}</span>
+            <span className="min-w-0 truncate text-start">
+              {tx.courseDetail.tabs[idx]}
+            </span>
+
             <span
               className={cn(
-                "rounded-control border px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
+                "inline-flex size-7 shrink-0 items-center justify-center rounded-control border font-mono text-[10px] tabular-nums",
                 isActive
                   ? "border-line bg-accent-tint text-accent"
                   : "border-line text-ink-3",
